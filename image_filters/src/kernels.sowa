@@ -2,7 +2,7 @@ desc Szukanie filtra, który najlepiej naprawia obrazy, i jego ocena.
 
 type KernelSize = Int(α >= 1 && α <= 9 && α % 2 == 1)
   desc Bok filtra. Jest nieparzysty, więc filtr ma środek. Zadanie pozwala na najwyżej 10.
-type Kernel = matrix.Matrix(α.rows == α.cols && α.rows is KernelSize)
+type Kernel = soai.Matrix(α.rows == α.cols && α.rows is KernelSize)
   desc
     Filtr: waga dla piksela i dla każdego z jego sąsiadów. Nowy piksel to suma starych pomnożonych przez wagi.
     Ten sam filtr działa na wszystkie trzy kolory. Za brzegiem obrazu powtarza się najbliższy piksel.
@@ -14,19 +14,19 @@ type Versions
   after: Picture
 type Pair = Versions(α.before.width == α.after.width && α.before.height == α.after.height)
 
-fn fit_kernel(pairs: List<Pair>(len(α) > 0), size: KernelSize, threads: Threads) -> Kernel(α.rows == size) | matrix.SolveError
+fn fit_kernel(pairs: List<Pair>(len(α) > 0), size: KernelSize, threads: Threads) -> Kernel(α.rows == size) | soai.SolveError
   desc Filtr o najmniejszym średnim kwadracie błędu na podanych obrazach. Nie ma lepszego filtra tej wielkości.
   why method.md
 
   example
     dark = Raster(width: 1, height: 1, pixels: bytes([10, 20, 30]))
     light = Raster(width: 1, height: 1, pixels: bytes([20, 40, 60]))
-    fit_kernel([Versions(before: dark, after: light)], 1, threads) == matrix.Table(rows: 1, cols: 1, values: [2])
+    fit_kernel([Versions(before: dark, after: light)], 1, threads) == soai.Table(rows: 1, cols: 1, values: [2])
 
 fn apply_kernel(picture: Picture, kernel: Kernel) -> Picture(α.width == picture.width && α.height == picture.height)
   desc Obraz po nałożeniu filtra, do obejrzenia. Jasność jest zaokrąglona i przycięta do 0–255.
 
-  example apply_kernel(Raster(width: 1, height: 1, pixels: bytes([10, 20, 200])), matrix.Table(rows: 1, cols: 1, values: [1.52])).pixels == bytes([15, 30, 255])
+  example apply_kernel(Raster(width: 1, height: 1, pixels: bytes([10, 20, 200])), soai.Table(rows: 1, cols: 1, values: [1.52])).pixels == bytes([15, 30, 255])
 
 fn average_error(pairs: List<Pair>(len(α) > 0), kernel: Kernel, threads: Threads) -> Float(α >= 0)
   desc
@@ -36,10 +36,10 @@ fn average_error(pairs: List<Pair>(len(α) > 0), kernel: Kernel, threads: Thread
   example
     black = Raster(width: 1, height: 1, pixels: bytes([0, 0, 0]))
     white = Raster(width: 1, height: 1, pixels: bytes([255, 255, 255]))
-    same = matrix.Table(rows: 1, cols: 1, values: [1])
+    same = soai.Table(rows: 1, cols: 1, values: [1])
     average_error([Versions(before: black, after: white), Versions(before: white, after: white)], same, threads) == 0.5
 
 fn show_kernel(kernel: Kernel) -> String
   desc Wagi z pełną dokładnością: każdy wiersz filtra w osobnej linii, liczby oddzielone spacją.
 
-  example show_kernel(matrix.Table(rows: 1, cols: 1, values: [0.25])) == "0.25\n"
+  example show_kernel(soai.Table(rows: 1, cols: 1, values: [0.25])) == "0.25\n"

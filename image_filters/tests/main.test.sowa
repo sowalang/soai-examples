@@ -20,7 +20,7 @@ test Liczy obie części i zapisuje filtry oraz obrazy
 test Bez argumentu program mówi, jak go uruchomić
   r = run_main(args: [])
   r.output == ""
-  r.errors == "użycie: sowa run --release -- KATALOG\n"
+  r.errors == "użycie: sowa run --release image_filters -- KATALOG\n"
   r.code == 1
 
 test Pusty katalog to komunikat i kod 1

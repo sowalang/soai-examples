@@ -16,7 +16,7 @@ Jeśli obrazy nie wyznaczają filtra jednoznacznie, np. wszystkie są jednolite,
 
 ## Szybkość
 
-Zwykłe liczenie mnoży każde z 81 okien przez każde inne, czyli ponad 3000 par na kolor. Wiele z tych par leży jednak względem siebie tak samo, a wtedy ich sumy różnią się tylko liczbami z brzegu. Biblioteka `matrix` liczy więc sumę raz dla każdego takiego ułożenia, a pozostałe dostaje przez dodanie i odjęcie brzegów.
+Zwykłe liczenie mnoży każde z 81 okien przez każde inne, czyli ponad 3000 par na kolor. Wiele z tych par leży jednak względem siebie tak samo, a wtedy ich sumy różnią się tylko liczbami z brzegu. Biblioteka `soai` liczy więc sumę raz dla każdego takiego ułożenia, a pozostałe dostaje przez dodanie i odjęcie brzegów.
 
 Obrazy są od siebie niezależne, więc każdy liczy osobny wątek.
 

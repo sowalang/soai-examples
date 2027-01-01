@@ -3,27 +3,27 @@ test Przesunięcie obrazu odtwarza filtr z jedną wagą
   before = noise(12, 10, 1)
   pairs = [Versions(before: before, after: shifted(before))]
   kernel = try fit_kernel(pairs, 3, threads)
-  matrix.mean_square_error(kernel, matrix.Table(rows: 3, cols: 3, values: [0, 0, 0, 1, 0, 0, 0, 0, 0])) < 0.000001
+  soai.mean_square_error(kernel, soai.Table(rows: 3, cols: 3, values: [0, 0, 0, 1, 0, 0, 0, 0, 0])) < 0.000001
   average_error(pairs, kernel, threads) < 0.000001
   apply_kernel(before, kernel) == shifted(before)
 
 test Filtr nie jest gorszy od braku filtra
   pairs = [Versions(before: noise(9, 9, 1), after: noise(9, 9, 2)), Versions(before: noise(7, 11, 3), after: noise(7, 11, 4))]
   kernel = try fit_kernel(pairs, 3, threads)
-  same = matrix.Table(rows: 3, cols: 3, values: [0, 0, 0, 0, 1, 0, 0, 0, 0])
+  same = soai.Table(rows: 3, cols: 3, values: [0, 0, 0, 0, 1, 0, 0, 0, 0])
   average_error(pairs, kernel, threads) < average_error(pairs, same, threads)
 
 test Z jednolitego obrazu nie da się wyznaczyć filtra
   plain = Raster(width: 2, height: 2, pixels: bytes([7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]))
-  fit_kernel([Versions(before: plain, after: plain)], 3, threads) == matrix.NoSingleSolution
+  fit_kernel([Versions(before: plain, after: plain)], 3, threads) == soai.NoSingleSolution
 
 test Filtr nie sięga poza brzeg, tylko powtarza piksel z brzegu
   picture = Raster(width: 2, height: 1, pixels: bytes([10, 0, 0, 40, 0, 0]))
-  left = matrix.Table(rows: 3, cols: 3, values: [0, 0, 0, 1, 0, 0, 0, 0, 0])
+  left = soai.Table(rows: 3, cols: 3, values: [0, 0, 0, 1, 0, 0, 0, 0, 0])
   apply_kernel(picture, left).pixels == bytes([10, 0, 0, 10, 0, 0])
 
 fn show_kernel(kernel: Kernel) -> String
-  example show_kernel(matrix.Table(rows: 3, cols: 3, values: [1, 2, 3, 4, 5, 6, 7, 8, -0.5])) == "1 2 3\n4 5 6\n7 8 -0.5\n"
+  example show_kernel(soai.Table(rows: 3, cols: 3, values: [1, 2, 3, 4, 5, 6, 7, 8, -0.5])) == "1 2 3\n4 5 6\n7 8 -0.5\n"
 
 fn noise(width: Int(α > 0), height: Int(α > 0), seed: Int(α >= 0)) -> Picture(α.width == width && α.height == height)
   desc Obraz, w którym sąsiednie piksele nie mają ze sobą nic wspólnego. Dla tego samego seed zawsze ten sam.
@@ -38,5 +38,5 @@ fn noise(width: Int(α > 0), height: Int(α > 0), seed: Int(α >= 0)) -> Picture
 fn shifted(picture: Picture) -> Picture(α.width == picture.width && α.height == picture.height)
   desc Obraz przesunięty o jeden piksel w prawo. Ostatnia kolumna przepada, a pierwsza jest powtórzona.
 
-  right = matrix.Table(rows: 3, cols: 3, values: [0, 0, 0, 1, 0, 0, 0, 0, 0])
+  right = soai.Table(rows: 3, cols: 3, values: [0, 0, 0, 1, 0, 0, 0, 0, 0])
   return apply_kernel(picture, right)

@@ -62,14 +62,14 @@ fn is_blank(byte: Int) -> Bool
 fn write_ppm(picture: Picture) -> Bytes
   return to_bytes("P6\n" + to_string(picture.width) + " " + to_string(picture.height) + "\n255\n") + picture.pixels
 
-fn channel(picture: Picture, color: Color) -> matrix.Matrix(α.rows == picture.height && α.cols == picture.width)
+fn channel(picture: Picture, color: Color) -> soai.Matrix(α.rows == picture.height && α.cols == picture.width)
   pixels = picture.pixels
   var values = []
   var i = offset(color)
   while i < len(pixels)
     values = values + [to_float(at(pixels, i))]
     i = i + 3
-  return matrix.Table(rows: picture.height, cols: picture.width, values: values)
+  return soai.Table(rows: picture.height, cols: picture.width, values: values)
 
 fn offset(color: Color) -> Int
   match color

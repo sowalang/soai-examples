@@ -11,4 +11,4 @@ files = { type = "Files", dir = "." }
 files = { type = "Files", dir = "memory" }
 
 [libraries]
-matrix = { git = "https://github.com/sowalang/matrix", version = "1.0.0", hash = "sha384-1ac4f6108ef6c276087d58035dceec6a69d03ec82a01471001bbee71586f9a7b5a77f11a8bfb5d8f2435ae8f2d883cbd" }
+soai = { git = "https://github.com/sowalang/soai", version = "2.0.0", hash = "sha384-75627f917e753ab8461dde040ff032124c069ae619ab4347bf42c82d754445b54f697b05fafdc898456d3e953b41b6e5" }

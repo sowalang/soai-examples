@@ -1,5 +1,5 @@
 type SaveError = NotSaved(path: String)
-type TaskError = ReadError | matrix.SolveError | SaveError
+type TaskError = ReadError | soai.SolveError | SaveError
 
 fn main(terminal: Terminal, files: Files, threads: Threads)
   match terminal.args()
@@ -7,7 +7,7 @@ fn main(terminal: Terminal, files: Files, threads: Threads)
       match solve_both(folder, files, terminal, threads)
         Int total => terminal.write("Razem: " + to_string(total) + " na 100 punktów. Filtry i obrazy są w results/.\n")
         TaskError e => fail(describe(e), terminal)
-    _ => fail("użycie: sowa run --release -- KATALOG", terminal)
+    _ => fail("użycie: sowa run --release image_filters -- KATALOG", terminal)
 
 fn fail(message: String, terminal: Terminal)
   terminal.write_error(message + "\n")
@@ -19,7 +19,7 @@ fn describe(error: TaskError) -> String
     MissingPicture e => return "nie ma pliku " + e.path
     BadPicture e => return "to nie jest obraz PPM: " + e.path
     WrongSize e => return "zły rozmiar obrazu " + e.path
-    matrix.NoSingleSolution => return "za mało obrazów, żeby wyznaczyć filtr"
+    soai.NoSingleSolution => return "za mało obrazów, żeby wyznaczyć filtr"
     NotSaved e => return "nie można zapisać " + e.path
 
 fn solve_both(folder: String, files: Files, terminal: Terminal, threads: Threads) -> Int | TaskError
