@@ -1,0 +1,210 @@
+fn draw(images: Drawings) -> Drawings(value.rows == images.rows)
+  // Pusty obraz zostaje pusty, a dwa punkty obok siebie razem nie są jaśniejsze niż 1.
+  example lights(draw(soai.Table(rows: 1, cols: 784, values: zeros(784)))) == 0
+  example at(draw(pixels([[405, 406]])).values, 405) == 1
+  // Pierwszy i ostatni piksel też się liczą.
+  example at(draw(pixels([[0]])).values, 0) == 1
+  example at(draw(pixels([[783]])).values, 783) == 1
+  // Obrazy nie mieszają się ze sobą, a jasność widocznego piksela się nie liczy.
+  example soai.row(draw(pixels([[3], [405]])), 1) == soai.row(draw(pixels([[405]])), 0)
+  example draw(soai.Table(rows: 1, cols: 784, values: soai.one_hot([405], 784).values.map(light => light / 4))) == draw(pixels([[405]]))
+  // Wiersz i kolumna nie są zamienione: trzy piksele w prawo to 0,17, a trzy w dół tyle samo, ale 84 miejsca dalej.
+  example round(at(draw(pixels([[405]])).values, 408), 2) == 0.17
+  example round(at(draw(pixels([[405]])).values, 489), 2) == 0.17
+
+test Najpierw stoi po jednej odmianie każdego obrazu, a potem po drugiej
+  // Pusty obraz ma tylko puste odmiany.
+  rows = variants(pixels([[], stroke(0, 0)]), [3, 1], 3)
+  numbers_to(6).map(i => contains(soai.row(rows, i).map(light => light > 0), true)) == [false, true, false, true, false, true]
+
+test Każda odmiana jest inna, ale za każdym razem te same
+  rows = variants(strokes(1, 0), [1], 2)
+  soai.row(rows, 0) != soai.row(rows, 1)
+  rows == variants(strokes(1, 0), [1], 2)
+
+test Losowanie odmian się nie zmienia
+  // Inne odmiany to inna sieć i inny wynik na danych z zadania. To suma jasności każdej z ośmiu odmian, policzona też w numpy.
+  rows = variants(strokes(4, 0), stroke_digits(4), 2)
+  numbers_to(8).map(i => round(sum(soai.row(rows, i)), 6)) == [32.070633, 27.21457, 29.867593, 26.394064, 25.760767, 27.756768, 26.96498, 29.741517]
+
+test Odmiana miesza tylko obrazy tej samej cyfry
+  // Drugi obraz jest pusty. Plamę dostaje tylko od pierwszego, gdy jest na nim ta sama cyfra.
+  images = pixels([[405], []])
+  second = numbers_to(20).map(i => 2 * i + 1)
+  mixed = variants(images, [5, 5], 20)
+  second.filter(row => dots_in(mixed, row) == 1) != []
+  second.filter(row => dots_in(mixed, row) == 0) != []
+  separate = variants(images, [5, 2], 20)
+  second.filter(row => dots_in(separate, row) > 0) == []
+
+test Odmiana ma 10 punktów, nawet gdy na obrazach widać ich więcej
+  // Blisko stojące plamy trochę się nakładają, więc czasem wychodzi 9.
+  rows = variants(pixels([numbers_to(20).map(i => (6 + i / 5 * 5) * 28 + 6 + i % 5 * 4)]), [0], 30)
+  numbers_to(30).filter(row => dots_in(rows, row) < 9 || dots_in(rows, row) > 10) == []
+
+test Punkt ze środka obrazu zostaje w środku, a z rogu przesuwa się dalej
+  // Środek obrazu 14 × 14 to numery 90, 91, 104 i 105.
+  middle = soai.largest_columns(variants(pixels([[377]]), [1], 30))
+  middle.filter(place => not contains([90, 91, 104, 105], place)) == []
+  corner = soai.largest_columns(variants(pixels([[140]]), [1], 30))
+  corner.filter(place => place != at(corner, 0)) != []
+  corner.filter(place => place / 14 > 7 || place % 14 > 4) == []
+
+fn ready_answers(file: Bytes, drawn: Drawings) -> soai.Matrix(value.rows == drawn.rows && value.cols == 10) | BadNetwork
+  // Ta sieć widzi tylko lewy górny róg: jasność 1 to po przeskalowaniu (1 - 0,1307) / 0,3081 = 2,8215, a cyfra 9 ma ją 9 razy.
+  example rounded(ready_answers(network_file(small_sizes()), pixels([[0], [5]]))) == [0, 2.8215, 5.643, 8.4645, 11.2859, 14.1074, 16.9289, 19.7504, 22.5719, 25.3934, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  // Największa liczba z kwadratu 4 × 4 przechodzi dalej, więc piksel 87 w czwartym wierszu i czwartej kolumnie działa tak jak 0.
+  example ready_answers(network_file(small_sizes()), pixels([[87]])) == ready_answers(network_file(small_sizes()), pixels([[0]]))
+  example ready_answers(network_file([]), pixels([[0]])) == BadNetwork(reason: "nie ma w nim tablicy net.0.weight")
+  example ready_answers(network_file([[1, 1, 3, 3], [1], [1, 1, 3, 3], [1], [1, 49], [1], [10, 1]]), pixels([[0]])) == BadNetwork(reason: "nie ma w nim tablicy net.9.bias")
+  example ready_answers(network_file(replace_at(small_sizes(), 3, [2])), pixels([[0]])) == BadNetwork(reason: "warstwa net.3 ma inne wymiary niż w zadaniu")
+  example ready_answers(network_file(replace_at(small_sizes(), 4, [1, 48])), pixels([[0]])) == BadNetwork(reason: "warstwa net.7 ma inne wymiary niż w zadaniu")
+  example ready_answers(network_file(replace_at(replace_at(small_sizes(), 6, [9, 1]), 7, [9])), pixels([[0]])) == BadNetwork(reason: "sieć nie ma 10 wyjść")
+  example ready_answers(network_file(replace_at(small_sizes(), 0, [0])), pixels([[0]])) == BadNetwork(reason: "net.0.weight: nie ma w niej żadnej liczby")
+
+fn guess(network: DigitNetwork, ready: soai.Matrix(value.cols == 10), drawn: Drawings(value.rows == ready.rows)) -> List<Digit>(len(value) == drawn.rows)
+  // Sieć bez wag stawia na 4, a gotowa na 7. Jej głos waży najwyżej 1, więc słabo przekonana nie zmienia odpowiedzi.
+  example guess(fixed_network(4, 0.5), soai.Table(rows: 1, cols: 10, values: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0]), pixels([[0]])) == [4]
+  example guess(fixed_network(4, 0.5), soai.Table(rows: 1, cols: 10, values: [0, 0, 0, 0, 0, 0, 0, 50, 0, 0]), pixels([[0]])) == [7]
+  example guess(fixed_network(4, 1.5), soai.Table(rows: 1, cols: 10, values: [0, 0, 0, 0, 0, 0, 0, 50, 0, 0]), pixels([[0]])) == [4]
+
+fn small_sizes() -> List<List<Int>>
+  desc Wymiary tablic najmniejszej sieci o budowie z zadania: po jednym filtrze i po jednym neuronie, a na końcu 10 wyjść.
+
+  return [[1, 1, 3, 3], [1], [1, 1, 3, 3], [1], [1, 49], [1], [10, 1], [10]]
+
+fn network_file(sizes: List<List<Int>>) -> Bytes
+  desc
+    Plik taki jak z torch.save: opis tablic o tych wymiarach i osobny plik z liczbami każdej z nich. Filtry przepisują
+    obraz bez zmian, neuron patrzy na lewy górny róg, a wyjście numer 3 mnoży go przez 3.
+
+  names = ["net.0.weight", "net.0.bias", "net.3.weight", "net.3.bias", "net.7.weight", "net.7.bias", "net.9.weight", "net.9.bias"]
+  same = [0, 0, 0, 0, 1, 0, 0, 0, 0]
+  numbers = [same, [0], same, [0], [1] + nothing(48), [0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], nothing(10)]
+  var program = bytes([128, 2]) + to_bytes("}(")
+  var files = []
+  for size in sizes
+    i = len(files)
+    var content = at(numbers, i)
+    if product(size) != len(content)
+      content = nothing(product(size))
+    place = to_bytes("(") + words("storage") + to_bytes("ctorch\nCharStorage\n") + words(to_string(i)) + words("cpu") + to_bytes("K") + bytes([len(content)]) + to_bytes("tQ")
+    shape = to_bytes("K") + bytes([0]) + group(size) + group(steps(size))
+    program = program + words(at(names, i)) + to_bytes("ctorch._utils\n_rebuild_tensor_v2\n(") + place + shape + bytes([137]) + to_bytes("ccollections\nOrderedDict\n)RtR")
+    files = files + [bytes(content)]
+  return zip(["net/data.pkl", "net/byteorder"] + numbers_to(len(files)).map(i => "net/data/" + to_string(i)), [program + to_bytes("u."), to_bytes("little")] + files)
+
+fn product(numbers: List<Int>) -> Int
+  var out = 1
+  for number in numbers
+    out = out * number
+  return out
+
+fn nothing(count: Int) -> List<Int>
+  return numbers_to(count).map(_ => 0)
+
+fn steps(sizes: List<Int>) -> List<Int>
+  desc Co ile liczb stoi następna w każdym wymiarze.
+
+  example steps([10, 1, 3, 3]) == [9, 9, 3, 1]
+
+  var out = []
+  var step = 1
+  var i = len(sizes)
+  while i > 0
+    i = i - 1
+    out = [step] + out
+    step = step * at(sizes, i)
+  return out
+
+fn words(text: String) -> Bytes
+  return to_bytes("X") + four(len(text)) + to_bytes(text)
+
+fn group(numbers: List<Int>) -> Bytes
+  var out = to_bytes("(")
+  for number in numbers
+    out = out + to_bytes("K") + bytes([number])
+  return out + to_bytes("t")
+
+fn zip(names: List<String>, contents: List<Bytes>(len(value) == len(names))) -> Bytes
+  desc Archiwum zip bez kompresji i bez sum kontrolnych.
+
+  var out = bytes([])
+  var folder = bytes([])
+  var i = 0
+  while i < len(names)
+    name = to_bytes(at(names, i))
+    content = at(contents, i)
+    about = bytes([0, 0, 0, 0, 0, 0, 0, 0]) + four(0) + four(len(content)) + four(len(content)) + bytes([len(name), 0, 0, 0])
+    folder = folder + to_bytes("PK") + bytes([1, 2, 20, 0, 20, 0]) + about + bytes([0, 0, 0, 0, 0, 0]) + four(0) + four(len(out)) + name
+    out = out + to_bytes("PK") + bytes([3, 4, 20, 0]) + about + name + content
+    i = i + 1
+  return out + folder + to_bytes("PK") + bytes([5, 6, 0, 0, 0, 0, len(names), 0, len(names), 0]) + four(len(folder)) + four(len(out)) + bytes([0, 0])
+
+fn four(number: Int) -> Bytes
+  return bytes([number % 256, number / 256 % 256, number / 65536 % 256, number / 16777216 % 256])
+
+fn pixels(images: List<List<Int>>(len(value) > 0)) -> Drawings(value.rows == len(images))
+  desc Obrazy z widocznymi pikselami o tych numerach.
+
+  var out = []
+  for visible in images
+    out = out + numbers_to(784).map(number => light(contains(visible, number)))
+  return soai.Table(rows: len(images), cols: 784, values: out)
+
+fn light(visible: Bool) -> Float
+  if visible
+    return 1
+  return 0
+
+fn strokes(count: Int(value > 0), start: Int) -> Drawings(value.rows == count)
+  desc Na przemian pionowa i pozioma kreska, a z każdej widać 10 pikseli. Od start zależy, których.
+
+  return pixels(numbers_to(count).map(number => stroke(number, number + start)))
+
+fn stroke(number: Int, start: Int) -> List<Int>
+  var out = []
+  while len(out) < 10
+    place = 4 + (start * 7 + len(out) * 3) % 20
+    if number % 2 == 0
+      out = out + [place * 28 + 13 + len(out) % 2]
+    else
+      out = out + [(13 + len(out) % 2) * 28 + place]
+  return out
+
+fn stroke_digits(count: Int) -> List<Digit>
+  desc Pionowa kreska to 1, a pozioma 7.
+
+  return numbers_to(count).map(number => 1 + number % 2 * 6)
+
+fn fixed_network(digit: Digit, strength: Float) -> DigitNetwork
+  desc Sieć, która dla każdego obrazu stawia na tę samą cyfrę.
+
+  bias = soai.one_hot([digit], 10).values.map(number => number * strength)
+  return soai.Weights(hidden: soai.Table(rows: 1, cols: 196, values: zeros(196)), hidden_bias: [0], output: soai.Table(rows: 10, cols: 1, values: zeros(10)), output_bias: bias)
+
+fn rounded(answers: soai.Matrix | BadNetwork) -> List<Float>
+  match answers
+    soai.Matrix m => return m.values.map(number => round(number, 4))
+    BadNetwork => return []
+
+fn dots_in(drawn: soai.Matrix, row: Int) -> Int
+  desc Ile plam jest na obrazie 14 × 14. Jasności pikseli jednej plamy dają razem około 4.
+
+  return floor(sum(soai.row(drawn, row)) / 4 + 0.5)
+
+fn lights(images: Drawings) -> Int
+  desc Ile pikseli nie jest czarnych.
+
+  return len(images.values.filter(light => light != 0))
+
+fn zeros(count: Int) -> List<Float>
+  return numbers_to(count).map(_ => 0.0)
+
+fn numbers_to(count: Int) -> List<Int>
+  desc Liczby od 0 do count - 1.
+
+  var out = []
+  while len(out) < count
+    out = out + [len(out)]
+  return out

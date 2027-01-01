@@ -1,0 +1,83 @@
+type DataError = NotRead(path: String) | BadFile(path: String, reason: String)
+type SaveError = NotSaved(path: String)
+type TaskError = DataError | SaveError
+type Examples
+  images: Drawings
+  digits: List<Digit>
+
+fn main(terminal: Terminal, files: Files)
+  match terminal.args()
+    [folder] =>
+      match solve_task(folder, files)
+        Float accuracy => terminal.write(report(accuracy))
+        TaskError e => fail(describe(e), terminal)
+    _ => fail("użycie: sowa run --release hidden_digits -- KATALOG", terminal)
+
+fn report(accuracy: Float) -> String
+  example report(0.47125) == "Dobre odpowiedzi: 47.13%, 49 na 100 punktów. Odpowiedzi są w results/answers.npy.\n"
+
+  return "Dobre odpowiedzi: " + to_string(round(accuracy * 100, 2)) + "%, " + to_string(points(accuracy)) + " na 100 punktów. Odpowiedzi są w results/answers.npy.\n"
+
+fn fail(message: String, terminal: Terminal)
+  terminal.write_error(message + "\n")
+  terminal.exit(1)
+
+fn describe(error: TaskError) -> String
+  match error
+    NotRead e => return "nie można przeczytać " + e.path
+    BadFile e => return e.path + ": " + e.reason
+    NotSaved e => return "nie można zapisać " + e.path
+
+fn solve_task(folder: String, files: Files) -> Float | TaskError
+  lessons = try read_examples(folder + "/train.npz", files)
+  checks = try read_examples(folder + "/val.npz", files)
+  path = folder + "/mnist_classifier.pth"
+  network_file = files.read_bytes(path) as Bytes or return NotRead(path: path)
+  drawn = draw(checks.images)
+  match ready_answers(network_file, drawn)
+    BadNetwork e => return BadFile(path: path, reason: e.reason)
+    soai.Matrix ready =>
+      guesses = guess(learn(lessons.images, lessons.digits), ready, drawn)
+      table = soai.Table(rows: len(guesses), cols: 1, values: guesses.map(digit => to_float(digit)))
+      match files.write_bytes("results/answers.npy", soai.write_npy(table))
+        FileError => return NotSaved(path: "results/answers.npy")
+        FileSaved => return soai.accuracy(guesses, checks.digits)
+
+fn learn(images: Drawings, digits: List<Digit>(len(value) == images.rows)) -> DigitNetwork
+  desc Uczy sieć rozpoznawać cyfry na 100 odmianach każdego obrazu.
+
+  lessons = variants(images, digits, 100)
+  // Odmiany stoją po kolei, po jednej z każdego obrazu, więc cyfry powtarzają się tak samo.
+  var answers = []
+  while len(answers) < lessons.rows
+    answers = answers + digits
+  plan = soai.TrainingPlan(epochs: 6, batch: 50, rate: 0.003, seed: 1)
+  return soai.train(soai.new_network(196, 128, 10, 1), lessons, soai.one_hot(answers, 10), plan)
+
+fn read_examples(path: String, files: Files) -> Examples | DataError
+  file = files.read_bytes(path) as Bytes or return NotRead(path: path)
+  images = try read_table(file, "images", path)
+  labels = try read_table(file, "labels", path)
+  if images.cols != 784
+    return BadFile(path: path, reason: "obrazy nie mają 28 × 28 pikseli")
+  if labels.cols != 1 || labels.rows != images.rows
+    return BadFile(path: path, reason: "liczba cyfr jest inna niż liczba obrazów")
+  var digits = []
+  for label in labels.values
+    digit = floor(label)
+    if digit != label || digit < 0 || digit > 9
+      return BadFile(path: path, reason: "w labels jest coś innego niż cyfra od 0 do 9")
+    digits = digits + [digit]
+  return Examples(images: images, digits: digits)
+
+fn read_table(file: Bytes, name: String, path: String) -> soai.Matrix | DataError
+  match soai.read_npz(file, name)
+    soai.Matrix m => return m
+    soai.NotSupported e => return BadFile(path: path, reason: name + ": " + e.reason)
+    soai.NoArray => return BadFile(path: path, reason: "nie ma w nim tablicy " + name)
+    _ => return BadFile(path: path, reason: "to nie jest dobry plik .npz")
+
+fn points(accuracy: Float(value >= 0 && value <= 1)) -> Int(value >= 0 && value <= 100)
+  // Dziesięć miejsc po przecinku wystarcza, a usuwa błąd zaokrągleń, przez który 0,6 dałoby 99,99999.
+  won = floor(round((accuracy - 0.35) / 0.25 * 100, 10) + 0.5)
+  return max(0, min(100, won))
