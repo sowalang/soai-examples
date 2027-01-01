@@ -13,7 +13,11 @@ sowa check image_filters
 sowa test image_filters
 ```
 
-Dane do przykładów nie są w repozytorium. Skąd je wziąć, mówi README każdego programu.
+W katalogu programu są też:
+
+- `sample/`: mała próbka danych, żeby program działał od razu po sklonowaniu,
+- `assets/`: obrazki do README,
+- `data/`: wszystkie dane. Nie ma ich w repozytorium, a skąd je wziąć, mówi README programu.
 
 ## Nowy przykład
 

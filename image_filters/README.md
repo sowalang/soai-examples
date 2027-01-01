@@ -5,6 +5,13 @@ Zadanie [„Filtry konwolucyjne”](https://github.com/OlimpiadaAI/III-Olimpiada
 - Część 1: filtr, który naprawia uszkodzony obraz.
 - Część 2: filtr, który naprawia obraz uszkodzony, pomniejszony i z powrotem powiększony.
 
+| | Przed filtrem | Po filtrze | Oryginał |
+|---|---|---|---|
+| Część 1 | ![uszkodzone zdjęcie gór](assets/damaged_before.png) | ![to samo zdjęcie po filtrze](assets/damaged_after.png) | ![oryginalne zdjęcie](assets/original.png) |
+| Część 2 | ![uszkodzone, powiększone zdjęcie gór](assets/small_before.png) | ![to samo zdjęcie po filtrze](assets/small_after.png) | ![oryginalne zdjęcie](assets/original.png) |
+
+Wynik na wszystkich danych zadania:
+
 ```
 $ sowa run --release image_filters -- data
 Część 1, uszkodzone obrazy: błąd 0.007362, 70 na 70 punktów
@@ -25,9 +32,20 @@ Zamiast uczyć filtr krok po kroku, program układa 81 równań i rozwiązuje je
 
 ## Uruchomienie
 
-Potrzebny jest [kompilator Sowy](https://github.com/sowalang/sowa/blob/main/compiler/README.md) i dane zadania.
+Potrzebny jest [kompilator Sowy](https://github.com/sowalang/sowa/blob/main/compiler/README.md).
 
-Danych nie ma w repozytorium. Plik `train_val.npz` pobiera notatnik zadania. Sowa nie czyta formatu `.npz`, więc obrazy trzeba raz zapisać jako PPM. Zapisz ten fragment jako `to_ppm.py` i uruchom `python to_ppm.py train_val.npz image_filters/data`:
+Mała próbka danych jest w [sample/](sample/), więc program działa od razu po sklonowaniu. Ma 4 obrazy do szukania filtrów i 2 do oceny:
+
+```
+$ sowa run --release image_filters -- sample
+Część 1, uszkodzone obrazy: błąd 0.007544, 70 na 70 punktów
+Część 2, powiększone obrazy: błąd 0.038026, 25 na 30 punktów
+Razem: 95 na 100 punktów. Filtry i obrazy są w results/.
+```
+
+To nie jest wynik zadania, bo ocena na dwóch obrazach zależy od tego, które to obrazy. Te dwa mają błąd zbliżony do średniego.
+
+Wszystkich danych, czyli 600 plików i 87 MB, nie ma w repozytorium. Plik `train_val.npz` pobiera notatnik zadania. Sowa nie czyta formatu `.npz`, więc obrazy trzeba raz zapisać jako PPM. Zapisz ten fragment jako `to_ppm.py` i uruchom `python to_ppm.py train_val.npz image_filters/data`:
 
 ```python
 import pathlib, sys, numpy
@@ -55,4 +73,6 @@ sowa test image_filters
 
 ## Licencja
 
-Kod jest na licencji [MIT](../LICENSE). Zadanie i dane należą do organizatorów olimpiady i mają licencję [CC BY-NC-SA 4.0](https://github.com/OlimpiadaAI/III-OlimpiadaAI/blob/main/LICENSE). Nie ma ich w tym repozytorium.
+- Kod: [MIT](../LICENSE).
+- Zdjęcia w [assets/](assets/) i [sample/](sample/): organizatorzy olimpiady [zebrali je](https://github.com/OlimpiadaAI/III-OlimpiadaAI#licencje) z [Unsplash](https://unsplash.com/), na [licencji Unsplash](https://unsplash.com/license), a potem uszkodzili i pomniejszyli. Autorów zdjęć nie podali.
+- Treść zadania: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Nie ma jej w tym repozytorium.
