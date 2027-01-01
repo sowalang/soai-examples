@@ -1,0 +1,67 @@
+fn main(terminal: Terminal, files: Files)
+  match terminal.args()
+    [folder] =>
+      match label_products(folder, files)
+        Float score => terminal.write("Średnia część wspólna: " + to_string(round(score, 4)) + ", " + to_string(points(score)) + " na 100 punktów. Odpowiedzi są w results/answers.json.\n")
+        TaskError e => fail(describe(e), terminal)
+    _ => fail("użycie: sowa run --release hidden_categories -- KATALOG", terminal)
+
+fn fail(message: String, terminal: Terminal)
+  terminal.write_error(message + "\n")
+  terminal.exit(1)
+
+fn describe(error: TaskError) -> String
+  match error
+    NotRead e => return "nie można przeczytać " + e.path
+    BadFile e => return e.path + ": " + e.reason
+    NotSaved e => return "nie można zapisać " + e.path
+
+fn label_products(folder: String, files: Files) -> Float(α >= 0 && α <= 1) | TaskError
+  known = try read_table(folder + "/train_embeddings.npy", files)
+  asked = try read_table(folder + "/val_embeddings.npy", files)
+  if known.cols != asked.cols
+    return BadFile(path: folder + "/val_embeddings.npy", reason: "osadzenia mają inną długość niż w train_embeddings.npy")
+  categories = try read_categories(folder + "/train_categories.json", known.rows, files)
+  actual = try read_categories(folder + "/val_categories.json", asked.rows, files)
+  var count = 20
+  if count > known.rows
+    count = known.rows
+  answers = soai.nearest_rows(known, asked, count).map(near => best_guess(hints_from(near, categories)))
+  match files.write("results/answers.json", to_json(answers))
+    FileSaved => return mean_overlap(answers, actual)
+    FileError => return NotSaved(path: "results/answers.json")
+
+fn hints_from(near: List<soai.Neighbor>, categories: List<List<String>>) -> List<Hint>
+  desc Waga rośnie z podobieństwem: produkt o podobieństwie 0,9 liczy się 1,65 raza bardziej niż taki o 0,8.
+
+  return near.map(one => Hint(categories: at(categories, one.row), weight: soai.exp(5 * one.similarity)))
+
+fn mean_overlap(answers: List<List<String>>, actual: List<List<String>>) -> Float(α >= 0 && α <= 1)
+  var total = 0.0
+  var i = 0
+  while i < len(actual)
+    total = total + overlap(at(answers, i), at(actual, i))
+    i = i + 1
+  return total / len(actual)
+
+fn read_table(path: String, files: Files) -> soai.Matrix | DataError
+  file = files.read_bytes(path) as Bytes or return NotRead(path: path)
+  match soai.read_npy(file)
+    soai.Matrix m => return m
+    soai.NotSupported e => return BadFile(path: path, reason: e.reason)
+    _ => return BadFile(path: path, reason: "to nie jest dobry plik .npy")
+
+fn read_categories(path: String, count: Int, files: Files) -> List<List<String>> | DataError
+  text = files.read(path) as String or return NotRead(path: path)
+  out = text as List<List<String>> or return BadFile(path: path, reason: "to nie jest lista list z nazwami")
+  if len(out) != count
+    return BadFile(path: path, reason: "jest " + to_string(len(out)) + " produktów, a osadzeń " + to_string(count))
+  return out.map(categories => distinct(categories))
+
+fn points(score: Float(α >= 0 && α <= 1)) -> Int(α >= 0 && α <= 100)
+  won = (score - 0.36) / (0.46 - 0.36) * 100
+  if won <= 0
+    return 0
+  if won >= 100
+    return 100
+  return floor(won + 0.5)

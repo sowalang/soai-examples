@@ -1,0 +1,21 @@
+desc Cztery liczby, po których widać zaburzenie w jednym uderzeniu serca.
+
+type Signal = List<Float>(len(α) > 0)
+
+type Features
+  desc
+    Najwyższy punkt sygnału to załamek R, czyli skurcz komór. Każda liczba opisuje to, co jest poza nim.
+    trembling: jak bardzo linia drży. bump: wysokość garbu. dip: głębokość dołka. drop: największy nagły spadek po załamku R.
+
+  trembling: Float
+  bump: Float
+  dip: Float
+  drop: Float
+
+fn features(signal: Signal) -> Features
+  desc Gdy poza załamkiem R nie ma miejsca na pomiar, liczba jest zerem.
+
+  example features([1, 1, 1]) == Features(trembling: 0, bump: 0, dip: 0, drop: 0)
+
+fn feature_table(signals: soai.Matrix) -> soai.Matrix(α.rows == signals.rows && α.cols == 4)
+  desc {features} każdego wiersza, w kolejności pól.

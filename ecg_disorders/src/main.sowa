@@ -1,0 +1,23 @@
+desc Zadanie z Olimpiady AI: rozpoznać w krótkim sygnale EKG jedno z czterech zaburzeń albo zdrowe serce.
+
+fn main(terminal: Terminal, files: Files)
+  desc
+    Dostaje plik .npz z sygnałami. Uczy las na X_train i y_train, rozpoznaje sygnały z X_validation
+    i porównuje odpowiedzi z y_validation. Zapisuje je w results/answers.txt, po jednej w wierszu.
+
+fn points(score: Float(α >= 0 && α <= 1)) -> Int(α >= 0 && α <= 100)
+  desc Punkty za zrównoważoną dokładność, zaokrąglone do całych. Według zadania do 0,75 jest 0, od 0,98 jest 100.
+
+  example points(0.75) == 0
+  example points(0.865) == 50
+  example points(0.98) == 100
+
+fn class_name(label: Int) -> String
+  desc Nazwa klasy z zadania.
+
+  example class_name(0) == "zdrowe serce"
+
+type DataError = NotRead(path: String) | BadArray(name: String, reason: String)
+  desc BadArray: w pliku nie ma tablicy o tej nazwie albo nie pasuje ona do pozostałych.
+type SaveError = NotSaved(path: String)
+type TaskError = DataError | SaveError

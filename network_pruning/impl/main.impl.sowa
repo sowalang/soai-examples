@@ -1,0 +1,83 @@
+type Examples
+  inputs: soai.Matrix
+  targets: soai.Matrix
+type Outcome
+  error: Float(α >= 0)
+  zeros: Float(α >= 0 && α <= 1)
+
+fn main(terminal: Terminal, files: Files)
+  match terminal.args()
+    [folder] =>
+      match solve_task(folder, files)
+        Outcome o => terminal.write(report(o))
+        TaskError e => fail(describe(e), terminal)
+    _ => fail("użycie: sowa run --release network_pruning -- KATALOG", terminal)
+
+fn report(outcome: Outcome) -> String
+  example report(Outcome(error: 123.4567, zeros: 0.912345)) == "Błąd średniokwadratowy: 123.46\nZera wśród wag: 91.23%\nWynik: 0.7152, 1.09 na 1.5 punktu. Wagi są w results/.\n"
+
+  result = score(outcome.error, outcome.zeros)
+  error = "Błąd średniokwadratowy: " + to_string(round(outcome.error, 2)) + "\n"
+  zeros = "Zera wśród wag: " + to_string(round(outcome.zeros * 100, 2)) + "%\n"
+  return error + zeros + "Wynik: " + to_string(round(result, 4)) + ", " + to_string(round(points(result), 2)) + " na 1.5 punktu. Wagi są w results/.\n"
+
+fn fail(message: String, terminal: Terminal)
+  terminal.write_error(message + "\n")
+  terminal.exit(1)
+
+fn describe(error: TaskError) -> String
+  match error
+    NotRead e => return "nie można przeczytać " + e.path
+    BadFile e => return e.path + ": " + e.reason
+    NotSaved e => return "nie można zapisać " + e.path
+
+fn solve_task(folder: String, files: Files) -> Outcome | TaskError
+  lessons = try read_examples(folder + "/train_data/", "train", files)
+  checks = try read_examples(folder + "/valid_data/", "valid", files)
+  if checks.inputs.cols != lessons.inputs.cols || checks.targets.cols != lessons.targets.cols
+    return BadFile(path: folder + "/valid_data", reason: "wiersze mają inną długość niż w train_data")
+  steps = [Step(weights: 1000000, epochs: 30, rate: 0.01), Step(weights: 600, epochs: 10, rate: 0.005), Step(weights: 300, epochs: 30, rate: 0.005)]
+  // Zadanie wymaga 1024 neuronów, a do nauki wystarcza 16. Pozostałe mają same zera.
+  network = widen(learn_sparse(lessons.inputs, lessons.targets, steps, 16), 1024)
+  try save("results/hidden.npy", network.hidden, files)
+  try save("results/hidden_bias.npy", column(network.hidden_bias), files)
+  try save("results/output.npy", network.output, files)
+  try save("results/output_bias.npy", column(network.output_bias), files)
+  error = soai.mean_square_error(soai.predict(network, checks.inputs), checks.targets)
+  return Outcome(error: error, zeros: zero_share(network))
+
+fn read_examples(folder: String, part: String, files: Files) -> Examples | DataError
+  inputs = try read_table(folder + "X_" + part + ".npy", files)
+  targets = try read_table(folder + "y_" + part + ".npy", files)
+  if inputs.rows != targets.rows
+    return BadFile(path: folder + "y_" + part + ".npy", reason: "ma inną liczbę wierszy niż X_" + part + ".npy")
+  return Examples(inputs: inputs, targets: targets)
+
+fn read_table(path: String, files: Files) -> soai.Matrix | DataError
+  file = files.read_bytes(path) as Bytes or return NotRead(path: path)
+  match soai.read_npy(file)
+    soai.Matrix m => return m
+    soai.NotSupported e => return BadFile(path: path, reason: e.reason)
+    _ => return BadFile(path: path, reason: "to nie jest dobry plik .npy")
+
+fn column(values: List<Float>(len(α) > 0)) -> soai.Matrix
+  return soai.Table(rows: len(values), cols: 1, values: values)
+
+fn save(path: String, table: soai.Matrix, files: Files) -> FileSaved | SaveError
+  match files.write_bytes(path, soai.write_npy(table))
+    FileSaved => return FileSaved
+    FileError => return NotSaved(path: path)
+
+fn score(error: Float(α >= 0), zeros: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1)
+  if error > 1000
+    return 0
+  both = (1 - error / 1000) * zeros
+  return both * sqrt(both)
+
+fn points(score: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1.5)
+  won = (score - 0.085) / (0.95 - 0.085) * 1.5
+  if won <= 0
+    return 0
+  if won >= 1.5
+    return 1.5
+  return won

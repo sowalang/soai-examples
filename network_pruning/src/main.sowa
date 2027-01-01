@@ -1,0 +1,23 @@
+desc Zadanie z Olimpiady AI: sieć, która dobrze zgaduje 10 liczb, a prawie wszystkie jej wagi są zerami.
+
+fn main(terminal: Terminal, files: Files)
+  desc
+    Dostaje katalog z danymi zadania. Uczy sieć na train_data, przycina ją i ocenia na valid_data.
+    Wagi zapisuje w results/ jako pliki .npy, które Python wczyta do sieci z zadania.
+
+fn score(error: Float(α >= 0), zeros: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1)
+  desc Wynik według wzoru z zadania. error to błąd średniokwadratowy, a zeros to część wag równych zeru.
+
+  example score(0, 1) == 1
+  example score(1000, 1) == 0
+  example round(score(190, 0.64), 6) == 0.373248
+
+fn points(score: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1.5)
+  desc Punkty za wynik. Według zadania do 0,085 jest 0, od 0,95 jest 1,5, a między nimi rosną równo.
+
+  example points(0.085) == 0
+  example points(0.95) == 1.5
+
+type DataError = NotRead(path: String) | BadFile(path: String, reason: String)
+type SaveError = NotSaved(path: String)
+type TaskError = DataError | SaveError

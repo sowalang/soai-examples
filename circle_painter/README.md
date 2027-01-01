@@ -51,7 +51,7 @@ $ sowa run --release circle_painter -- sample
 Średni błąd: 0.000543, 100 na 100 punktów. Koła i obrazy są w results/.
 ```
 
-Obrazów z zadania nie ma w repozytorium. Są w pliku `train_validation_sets.npz` od organizatorów. Sowa nie czyta formatu `.npz`, więc trzeba je raz zapisać jako PPM. Zapisz ten fragment jako `to_ppm.py` i uruchom `python to_ppm.py train_validation_sets.npz circle_painter/data`:
+Obrazów z zadania nie ma w repozytorium. Są w pliku `train_validation_sets.npz` od organizatorów. Ten program czyta tylko PPM, więc trzeba je raz w nim zapisać. Zapisz ten fragment jako `to_ppm.py` i uruchom `python to_ppm.py train_validation_sets.npz circle_painter/data`:
 
 ```python
 import pathlib, sys, numpy

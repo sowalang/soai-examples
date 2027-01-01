@@ -1,0 +1,99 @@
+type Scale
+  desc Średnia kolumny i jej odchylenie standardowe razy 10.
+
+  middle: Float
+  size: Float
+
+fn learn_sparse(inputs: soai.Matrix, targets: soai.Matrix(α.rows == inputs.rows), steps: List<Step>(len(α) > 0), neurons: Int(α > 0)) -> soai.Network(α.hidden.cols == inputs.cols && α.hidden.rows == neurons && α.output.rows == targets.cols)
+  scales = scales_of(targets)
+  cols = targets.cols
+  var small = []
+  var i = 0
+  while i < len(targets.values)
+    scale = at(scales, i % cols)
+    small = small + [(at(targets.values, i) - scale.middle) / scale.size]
+    i = i + 1
+  wanted = soai.Table(rows: targets.rows, cols: cols, values: small)
+  var network = soai.new_network(inputs.cols, neurons, cols, 1)
+  for step in steps
+    plan = soai.TrainingPlan(epochs: step.epochs, batch: 64, rate: step.rate, seed: 1)
+    network = soai.train(soai.prune(network, inputs, step.weights), inputs, wanted, plan)
+  return rescale(network, scales)
+
+// Sieć uczy się liczb około dziesięć razy mniejszych od 1, bo Adam na początku zmienia każdą wagę o podobny krok.
+fn scales_of(targets: soai.Matrix) -> List<Scale>(len(α) == targets.cols)
+  desc Kolumna z samych takich samych liczb ma size równe 1, żeby dało się przez nie dzielić.
+
+  example scales_of(soai.Table(rows: 4, cols: 2, values: [9, 5, 3, 5, 3, 5, 1, 5])) == [Scale(middle: 4, size: 30), Scale(middle: 5, size: 1)]
+
+  var out = []
+  var x = 0
+  while x < targets.cols
+    var total = 0.0
+    var y = 0
+    while y < targets.rows
+      total = total + at(targets.values, y * targets.cols + x)
+      y = y + 1
+    middle = total / targets.rows
+    var squares = 0.0
+    y = 0
+    while y < targets.rows
+      away = at(targets.values, y * targets.cols + x) - middle
+      squares = squares + away * away
+      y = y + 1
+    var size = sqrt(squares / targets.rows) * 10
+    if size == 0
+      size = 1
+    out = out + [Scale(middle: middle, size: size)]
+    x = x + 1
+  return out
+
+fn rescale(network: soai.Network, scales: List<Scale>) -> soai.Network
+  desc Zmienia wagi wyjść tak, żeby sieć podawała liczby w dawnej skali.
+
+  example
+    network = soai.Weights(hidden: soai.Table(rows: 1, cols: 1, values: [0]), hidden_bias: [0], output: soai.Table(rows: 2, cols: 1, values: [2, 3]), output_bias: [1, 4])
+    changed = rescale(network, [Scale(middle: 7, size: 10), Scale(middle: 8, size: 20)])
+    changed.output.values == [20, 60] && changed.output_bias == [17, 88]
+
+  output = network.output
+  var weights = []
+  var i = 0
+  while i < len(output.values)
+    weights = weights + [at(output.values, i) * at(scales, i / output.cols).size]
+    i = i + 1
+  var bias = []
+  var o = 0
+  while o < output.rows
+    bias = bias + [at(network.output_bias, o) * at(scales, o).size + at(scales, o).middle]
+    o = o + 1
+  return soai.Weights(hidden: network.hidden, hidden_bias: network.hidden_bias, output: soai.Table(rows: output.rows, cols: output.cols, values: weights), output_bias: bias)
+
+fn widen(network: soai.Network, neurons: Int(α >= network.hidden.rows)) -> soai.Network(α.hidden.rows == neurons && α.hidden.cols == network.hidden.cols && α.output.rows == network.output.rows)
+  return soai.Weights(hidden: grow_table(network.hidden, neurons, network.hidden.cols), hidden_bias: grow_list(network.hidden_bias, neurons), output: grow_table(network.output, network.output.rows, neurons), output_bias: network.output_bias)
+
+fn grow_table(m: soai.Matrix, rows: Int(α >= m.rows), cols: Int(α >= m.cols)) -> soai.Matrix(α.rows == rows && α.cols == cols)
+  desc Dokłada zera z prawej i na dole.
+
+  example grow_table(soai.Table(rows: 1, cols: 2, values: [1, 2]), 2, 3).values == [1, 2, 0, 0, 0, 0]
+
+  values = m.values
+  var out = []
+  var i = 0
+  while i < rows * cols
+    if i / cols < m.rows && i % cols < m.cols
+      out = out + [at(values, i / cols * m.cols + i % cols)]
+    else
+      out = out + [0.0]
+    i = i + 1
+  return soai.Table(rows: rows, cols: cols, values: out)
+
+fn grow_list(values: List<Float>, count: Int) -> List<Float>
+  var out = values
+  while len(out) < count
+    out = out + [0.0]
+  return out
+
+fn zero_share(network: soai.Network) -> Float(α >= 0 && α <= 1)
+  all = network.hidden.values + network.hidden_bias + network.output.values + network.output_bias
+  return to_float(len(all.filter(weight => weight == 0))) / len(all)

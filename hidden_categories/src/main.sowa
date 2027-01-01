@@ -1,0 +1,17 @@
+desc Zadanie z Olimpiady AI: dopisać produktom sklepu kategorie na podstawie osadzeń, czyli list liczb opisujących produkt.
+
+fn main(terminal: Terminal, files: Files)
+  desc
+    Dostaje katalog z danymi. Dla każdego produktu z val_embeddings.npy szuka podobnych w train_embeddings.npy
+    i z ich kategorii układa odpowiedź. Porównuje ją z val_categories.json i zapisuje w results/answers.json.
+
+fn points(score: Float(α >= 0 && α <= 1)) -> Int(α >= 0 && α <= 100)
+  desc Punkty za średnie {overlap}, zaokrąglone do całych. Według zadania do 0,36 jest 0, od 0,46 jest 100.
+
+  example points(0.36) == 0
+  example points(0.41) == 50
+  example points(0.46) == 100
+
+type DataError = NotRead(path: String) | BadFile(path: String, reason: String)
+type SaveError = NotSaved(path: String)
+type TaskError = DataError | SaveError
