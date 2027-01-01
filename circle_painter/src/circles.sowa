@@ -1,0 +1,36 @@
+desc Obraz z półprzezroczystych kół: rysowanie i odtwarzanie kół z samego obrazu.
+
+type Share = Float(α >= 0 && α <= 1)
+type Circle
+  desc
+    Koło ma środek w kolumnie x i wierszu y, licząc od zera. Kolory są od 0 do 1.
+    opacity to krycie: przy 1 nie widać nic spod koła, a przy 0 nie widać koła.
+
+  x: Float
+  y: Float
+  radius: Float(α > 0)
+  red: Share
+  green: Share
+  blue: Share
+  opacity: Share
+
+fn draw(circles: List<Circle>, width: Int(α > 0), height: Int(α > 0)) -> Canvas(α.rows == height && α.cols == 3 * width)
+  desc Maluje koła po kolei na białej kartce, więc następne zasłania poprzednie. Wzór na brzeg koła jest z zadania.
+
+  example draw([], 1, 1).values == [1, 1, 1]
+  example draw([Circle(x: 0, y: 0, radius: 5, red: 1, green: 0, blue: 0.5, opacity: 0.5)], 1, 1).values == [1, 0.5, 0.75]
+
+fn find_circles(target: Canvas, count: Int(α >= 0 && α <= 10)) -> List<Circle>(len(α) == count)
+  desc
+    Szuka kół, z których {draw} zrobi obraz jak najbliższy podanemu.
+    Promień jest od 5 do 17, a krycie od 0,5 do 1, jak w danych z zadania.
+  why method.md
+
+  example
+    target = draw([Circle(x: 9, y: 8, radius: 5.5, red: 1, green: 0, blue: 0.5, opacity: 0.75)], 20, 16)
+    soai.mean_square_error(draw(find_circles(target, 1), 20, 16), target) < 0.00001
+
+fn show_circles(circles: List<Circle>) -> String
+  desc Każde koło w osobnej linii, od spodu: x, y, promień, czerwony, zielony, niebieski i krycie.
+
+  example show_circles([Circle(x: 9, y: 8.5, radius: 5, red: 1, green: 0, blue: 0.5, opacity: 0.75)]) == "9 8.5 5 1 0 0.5 0.75\n"

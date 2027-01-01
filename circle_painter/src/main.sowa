@@ -1,0 +1,25 @@
+desc Zadanie z Olimpiady AI: odtworzyć 10 półprzezroczystych kół, z których powstał obraz.
+
+fn main(terminal: Terminal, files: Files, threads: Threads)
+  desc
+    Dostaje katalog z obrazami PPM. W każdym szuka 10 kół, rysuje je i liczy błąd, a na końcu punkty.
+    W results/ zapisuje dla obrazu 007 koła w 007.txt i to, co z nich wyszło, w 007.ppm.
+
+fn points(error: Float(α >= 0)) -> Int(α >= 0 && α <= 100)
+  desc Punkty za średni błąd, zaokrąglone do całych. Według zadania do 0,01 jest 100, od 0,02 zero, a między nimi maleją równo.
+
+  example points(0.01) == 100
+  example points(0.0125) == 75
+  example points(0.02) == 0
+
+type Painting
+  desc Obraz z pliku: name to nazwa pliku bez .ppm.
+
+  name: String
+  picture: Picture
+type ReadError = NoPictures(folder: String) | BadPicture(path: String)
+
+fn read_paintings(folder: String, files: Files) -> List<Painting>(len(α) > 0) | ReadError
+  desc Czyta wszystkie pliki .ppm z katalogu.
+
+  example read_paintings("data", files) == NoPictures(folder: "data")

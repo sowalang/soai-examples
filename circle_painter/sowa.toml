@@ -1,0 +1,14 @@
+# Dziesięć kół, z których powstał obraz: zadanie z Olimpiady AI policzone w samej Sowie.
+[project]
+name = "circle_painter"
+
+# files widzi tylko katalog projektu: obrazy do przeczytania i results/ na wyniki.
+[resources]
+files = { type = "Files", dir = "." }
+
+# W testach każdy przykład dostaje pusty katalog w pamięci.
+[resources.test]
+files = { type = "Files", dir = "memory" }
+
+[libraries]
+soai = { git = "https://github.com/sowalang/soai", version = "0.1.0", hash = "sha384-b93b35d4390d1961327887a676fa842fd9f2aed3e21cffd6ff816d36e42ff39548c25d4dd9c2c343f20b46c80aafb209" }

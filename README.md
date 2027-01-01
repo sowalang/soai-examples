@@ -3,6 +3,7 @@
 Programy w języku [Sowa](https://github.com/sowalang/sowa), które używają biblioteki do AI [soai](https://github.com/sowalang/soai). Każdy katalog to osobny program z własnym README.
 
 - [image_filters/](image_filters/): zadanie z III Olimpiady Sztucznej Inteligencji: dwa filtry, które naprawiają uszkodzone obrazy.
+- [circle_painter/](circle_painter/): zadanie z III Olimpiady Sztucznej Inteligencji: program odtwarza 10 półprzezroczystych kół, z których powstał obraz.
 
 ## Uruchomienie
 

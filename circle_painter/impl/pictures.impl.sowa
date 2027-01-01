@@ -1,0 +1,94 @@
+type Header
+  width: Int
+  height: Int
+  start: Int
+
+fn read_ppm(file: Bytes) -> Picture | PictureError
+  header = try read_header(file)
+  if header.start >= len(file)
+    return NotPpm
+  pixels = slice(file, header.start, len(file))
+  raster = Raster(width: header.width, height: header.height, pixels: pixels)
+  return raster as Picture or return NotPpm
+
+fn read_header(file: Bytes) -> Header | PictureError
+  desc Nagłówek to P6, szerokość, wysokość i 255. Między nimi są odstępy i komentarze od # do końca linii.
+
+  example read_header(to_bytes("P6 # opis\n12 3\n255\nA")) == Header(width: 12, height: 3, start: 19)
+  example read_header(to_bytes("P6\n1")) == NotPpm
+
+  if len(file) < 2 || at(file, 0) != 80 || at(file, 1) != 54
+    return NotPpm
+  width = try read_number(file, 2)
+  height = try read_number(file, width.end)
+  highest = try read_number(file, height.end)
+  if highest.value != 255 || width.value == 0 || height.value == 0
+    return NotPpm
+  return Header(width: width.value, height: height.value, start: highest.end + 1)
+
+type Number
+  value: Int
+  end: Int
+
+fn read_number(file: Bytes, from: Int) -> Number | PictureError
+  desc Pierwsza liczba od miejsca from. Przed nią musi być odstęp, a po niej jeszcze jakiś bajt.
+
+  start = skip_blanks(file, from)
+  if start == from
+    return NotPpm
+  var value = 0
+  var i = start
+  while i < len(file) && at(file, i) >= 48 && at(file, i) <= 57 && i < start + 6
+    value = value * 10 + at(file, i) - 48
+    i = i + 1
+  if i == start || i >= len(file)
+    return NotPpm
+  return Number(value: value, end: i)
+
+fn skip_blanks(file: Bytes, from: Int) -> Int
+  var i = from
+  var comment = false
+  while i < len(file) && (comment || is_blank(at(file, i)) || at(file, i) == 35)
+    if at(file, i) == 35
+      comment = true
+    if at(file, i) == 10
+      comment = false
+    i = i + 1
+  return i
+
+fn is_blank(byte: Int) -> Bool
+  return byte == 32 || byte >= 9 && byte <= 13
+
+fn write_ppm(picture: Picture) -> Bytes
+  return to_bytes("P6\n" + to_string(picture.width) + " " + to_string(picture.height) + "\n255\n") + picture.pixels
+
+fn to_canvas(picture: Picture) -> Canvas(α.rows == picture.height && α.cols == 3 * picture.width)
+  pixels = picture.pixels
+  count = len(pixels)
+  var values = []
+  var i = 0
+  while i < count
+    values = values + [to_float(at(pixels, i)) / 255]
+    i = i + 1
+  return soai.Table(rows: picture.height, cols: 3 * picture.width, values: values)
+
+fn to_picture(canvas: Canvas) -> Picture(3 * α.width == canvas.cols && α.height == canvas.rows)
+  values = canvas.values
+  count = len(values)
+  var pixels = bytes([])
+  var i = 0
+  while i < count
+    pixels = pixels + bytes([to_byte(at(values, i) * 255)])
+    i = i + 1
+  return Raster(width: canvas.cols / 3, height: canvas.rows, pixels: pixels)
+
+fn to_byte(x: Float) -> Int
+  example to_byte(-3.2) == 0
+  example to_byte(7.5) == 8
+  example to_byte(255.5) == 255
+
+  if x < 0
+    return 0
+  if x >= 255
+    return 255
+  return floor(x + 0.5)

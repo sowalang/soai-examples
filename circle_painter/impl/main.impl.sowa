@@ -1,0 +1,75 @@
+type SaveError = NotSaved(path: String)
+type TaskError = ReadError | SaveError
+
+type Restored
+  desc Obraz, koła z niego odtworzone i to, co z tych kół wyszło.
+
+  name: String
+  circles: List<Circle>
+  canvas: Canvas
+  error: Float
+
+fn main(terminal: Terminal, files: Files, threads: Threads)
+  match terminal.args()
+    [folder] =>
+      match restore_all(folder, files, terminal, threads)
+        Float error => terminal.write("Średni błąd: " + show_error(error) + ", " + to_string(points(error)) + " na 100 punktów. Koła i obrazy są w results/.\n")
+        TaskError e => fail(describe(e), terminal)
+    _ => fail("użycie: sowa run --release circle_painter -- KATALOG", terminal)
+
+fn fail(message: String, terminal: Terminal)
+  terminal.write_error(message + "\n")
+  terminal.exit(1)
+
+fn describe(error: TaskError) -> String
+  match error
+    NoPictures e => return "nie ma żadnego pliku .ppm w " + e.folder
+    BadPicture e => return "to nie jest obraz PPM: " + e.path
+    NotSaved e => return "nie można zapisać " + e.path
+
+fn show_error(error: Float) -> String
+  return to_string(round(error, 6))
+
+fn restore_all(folder: String, files: Files, terminal: Terminal, threads: Threads) -> Float(α >= 0) | TaskError
+  paintings = try read_paintings(folder, files)
+  var total = 0.0
+  for restored in threads.map(paintings, painting => restore(painting))
+    terminal.write(restored.name + ": błąd " + show_error(restored.error) + "\n")
+    try save("results/" + restored.name + ".txt", to_bytes(show_circles(restored.circles)), files)
+    try save("results/" + restored.name + ".ppm", write_ppm(to_picture(restored.canvas)), files)
+    total = total + restored.error
+  return total / len(paintings)
+
+fn restore(painting: Painting) -> Restored
+  target = to_canvas(painting.picture)
+  circles = find_circles(target, 10)
+  canvas = draw(circles, painting.picture.width, painting.picture.height)
+  return Restored(name: painting.name, circles: circles, canvas: canvas, error: soai.mean_square_error(canvas, target))
+
+fn save(path: String, content: Bytes, files: Files) -> FileSaved | SaveError
+  match files.write_bytes(path, content)
+    FileSaved => return FileSaved
+    FileError => return NotSaved(path: path)
+
+fn points(error: Float(α >= 0)) -> Int(α >= 0 && α <= 100)
+  won = (0.02 - error) / (0.02 - 0.01) * 100
+  if won <= 0
+    return 0
+  if won >= 100
+    return 100
+  return floor(won + 0.5)
+
+fn read_paintings(folder: String, files: Files) -> List<Painting>(len(α) > 0) | ReadError
+  names = files.list(folder) as List<String> or return NoPictures(folder: folder)
+  var out = []
+  for file in names
+    parts = split(file, ".ppm")
+    if len(parts) == 2 && at(parts, 1) == ""
+      out = out + [Painting(name: at(parts, 0), picture: try read_picture(folder + "/" + file, files))]
+  if len(out) == 0
+    return NoPictures(folder: folder)
+  return out
+
+fn read_picture(path: String, files: Files) -> Picture | ReadError
+  file = files.read_bytes(path) as Bytes or return BadPicture(path: path)
+  return read_ppm(file) as Picture or return BadPicture(path: path)

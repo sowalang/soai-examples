@@ -1,0 +1,378 @@
+fn draw(circles: List<Circle>, width: Int(α > 0), height: Int(α > 0)) -> Canvas(α.rows == height && α.cols == 3 * width)
+  return soai.Table(rows: height, cols: 3 * width, values: painted(plain(width, height, 1), circles, width, height))
+
+fn plain(width: Int, height: Int, brightness: Float) -> List<Float>
+  desc Kartka w jednym odcieniu szarości: 0 to czarna, a 1 to biała.
+
+  count = 3 * width * height
+  var out = []
+  var i = 0
+  while i < count
+    out = out + [brightness]
+    i = i + 1
+  return out
+
+fn painted(paper: List<Float>, circles: List<Circle>, width: Int, height: Int) -> List<Float>
+  var values = paper
+  for circle in circles
+    values = with_circle(values, circle, width, height)
+  return values
+
+// Dwa piksele za brzegiem koła sigmoid daje już zero, więc wystarczy zmienić prostokąt wokół niego.
+fn with_circle(paper: List<Float>, circle: Circle, width: Int, height: Int) -> List<Float>
+  x = circle.x
+  y = circle.y
+  square = circle.radius * circle.radius
+  red = circle.red
+  green = circle.green
+  blue = circle.blue
+  opacity = circle.opacity
+  left = pixel(x - circle.radius - 2, width)
+  right = pixel(x + circle.radius + 3, width)
+  bottom = pixel(y + circle.radius + 3, height)
+  var values = paper
+  var row = pixel(y - circle.radius - 2, height)
+  while row < bottom
+    var col = left
+    while col < right
+      share = opacity * sigmoid(20 * (square - (col - x) * (col - x) - (row - y) * (row - y)))
+      i = 3 * (row * width + col)
+      values = replace_at(values, i, red * share + at(values, i) * (1 - share))
+      values = replace_at(values, i + 1, green * share + at(values, i + 1) * (1 - share))
+      values = replace_at(values, i + 2, blue * share + at(values, i + 2) * (1 - share))
+      col = col + 1
+    row = row + 1
+  return values
+
+fn pixel(x: Float, count: Int) -> Int
+  desc Numer piksela w miejscu x. Przed obrazem to 0, a za nim count, czyli pierwszy numer, którego już nie ma.
+
+  example pixel(-3.5, 10) == 0
+  example pixel(3.5, 10) == 3
+  example pixel(1000, 10) == 10
+
+  return floor(clamped(x, 0, count))
+
+fn larger(a: Int, b: Int) -> Int
+  if a > b
+    return a
+  return b
+
+fn smaller(a: Int, b: Int) -> Int
+  if a < b
+    return a
+  return b
+
+fn sigmoid(x: Float) -> Float
+  desc 1 / (1 + e^-x), czyli gładkie przejście od 0 do 1.
+
+  example sigmoid(0) == 0.5
+  example abs(sigmoid(1) - 0.7310585786300049) < 0.000000000001
+  example abs(sigmoid(-5) - 0.0066928509242848554) < 0.000000000001
+
+  if x > 40
+    return 1
+  if x < -40
+    return 0
+  return 1 / (1 + exp(-x))
+
+// Dla małej liczby wystarczy kilkanaście wyrazów szeregu. Większą dzielimy przez 128,
+// a wynik podnosimy siedem razy do kwadratu, bo 2 do potęgi 7 to 128.
+fn exp(x: Float) -> Float
+  small = x / 128
+  var out = 1.0
+  var n = 12
+  while n > 0
+    out = 1 + out * small / n
+    n = n - 1
+  var i = 0
+  while i < 7
+    out = out * out
+    i = i + 1
+  return out
+
+// Zaczyna od pustej kartki i wstawia po jednym kole. Potem wyjmuje je po kolei i wstawia od nowa, bo przy innych
+// kołach wokół najlepsze miejsce może być już gdzie indziej. Kończy, gdy żadnego koła nie da się tak poprawić.
+fn find_circles(target: Canvas, count: Int(α >= 0 && α <= 10)) -> List<Circle>(len(α) == count)
+  var circles = []
+  while len(circles) < count
+    circles = with_best_circle(circles, target)
+  var error = error_of(circles, target)
+  var tried = 0
+  var i = 0
+  while tried < count
+    changed = with_best_circle(without(circles, i), target)
+    changed_error = error_of(changed, target)
+    tried = tried + 1
+    if changed_error < error - 0.000001
+      circles = changed
+      error = changed_error
+      tried = 0
+    i = (i + 1) % count
+  return circles
+
+fn error_of(circles: List<Circle>, target: Canvas) -> Float
+  return soai.mean_square_error(draw(circles, target.cols / 3, target.rows), target)
+
+fn without(circles: List<Circle>, skipped: Int) -> List<Circle>
+  return first_ones(circles, skipped) + last_ones(circles, skipped + 1)
+
+fn first_ones(circles: List<Circle>, count: Int) -> List<Circle>
+  var out = []
+  var i = 0
+  while i < count
+    out = out + [at(circles, i)]
+    i = i + 1
+  return out
+
+fn last_ones(circles: List<Circle>, from: Int) -> List<Circle>
+  var out = []
+  var i = from
+  while i < len(circles)
+    out = out + [at(circles, i)]
+    i = i + 1
+  return out
+
+type Insertion
+  desc Nowe koło tuż nad pierwszymi level kołami. error to suma kwadratów różnic, jaka po nim zostaje.
+
+  level: Int
+  circle: Circle
+  error: Float
+
+fn with_best_circle(circles: List<Circle>, target: Canvas) -> List<Circle>
+  options = insertions(circles, target)
+  var best = at(options, 0)
+  for option in options
+    if option.error < best.error
+      best = option
+  return first_ones(circles, best.level) + [best.circle] + last_ones(circles, best.level)
+
+// Każdy poziom liczy się osobno, więc ta pętla dzieli się między rdzenie.
+fn insertions(circles: List<Circle>, target: Canvas) -> List<Insertion>
+  var out = []
+  var level = 0
+  while level <= len(circles)
+    out = out + [best_at_level(circles, level, target)]
+    level = level + 1
+  return out
+
+fn best_at_level(circles: List<Circle>, level: Int, target: Canvas) -> Insertion
+  sums = sums_between(first_ones(circles, level), last_ones(circles, level), target)
+  place = best_place(sums)
+  totals = totals_inside(sums, place.x, place.y, place.radius)
+  return Insertion(level: level, circle: best_circle(place, totals), error: sums.error - gain(totals))
+
+type Sums
+  desc
+    Dziewięć sum z {Totals} dla każdego początku wiersza, po kolei w jednej liście.
+    Suma z kawałka wiersza to różnica dwóch takich początków. error to suma kwadratów bez nowego koła.
+
+  width: Int
+  height: Int
+  values: List<Float>
+  error: Float
+
+// Koła nad nowym rysujemy na czarnym i na białym tle. Czarne mówi, co same dodają,
+// a różnica między białym i czarnym, jaka część światła przez nie przechodzi.
+fn sums_between(below: List<Circle>, above: List<Circle>, target: Canvas) -> Sums
+  width = target.cols / 3
+  height = target.rows
+  under = painted(plain(width, height, 1), below, width, height)
+  on_black = painted(plain(width, height, 0), above, width, height)
+  on_white = painted(plain(width, height, 1), above, width, height)
+  wanted = target.values
+  var out = []
+  var error = 0.0
+  var row = 0
+  while row < height
+    var through = 0.0
+    var under_red = 0.0
+    var under_green = 0.0
+    var under_blue = 0.0
+    var under_under = 0.0
+    var missing_red = 0.0
+    var missing_green = 0.0
+    var missing_blue = 0.0
+    var under_missing = 0.0
+    var col = 0
+    while col <= width
+      out = out + [through]
+      out = out + [under_red]
+      out = out + [under_green]
+      out = out + [under_blue]
+      out = out + [under_under]
+      out = out + [missing_red]
+      out = out + [missing_green]
+      out = out + [missing_blue]
+      out = out + [under_missing]
+      if col < width
+        i = 3 * (row * width + col)
+        t = at(on_white, i) - at(on_black, i)
+        red = t * at(under, i)
+        green = t * at(under, i + 1)
+        blue = t * at(under, i + 2)
+        need_red = at(wanted, i) - at(on_black, i) - red
+        need_green = at(wanted, i + 1) - at(on_black, i + 1) - green
+        need_blue = at(wanted, i + 2) - at(on_black, i + 2) - blue
+        through = through + t * t
+        under_red = under_red + t * red
+        under_green = under_green + t * green
+        under_blue = under_blue + t * blue
+        under_under = under_under + red * red + green * green + blue * blue
+        missing_red = missing_red + t * need_red
+        missing_green = missing_green + t * need_green
+        missing_blue = missing_blue + t * need_blue
+        under_missing = under_missing + red * need_red + green * need_green + blue * need_blue
+        error = error + need_red * need_red + need_green * need_green + need_blue * need_blue
+      col = col + 1
+    row = row + 1
+  return Sums(width: width, height: height, values: out, error: error)
+
+type Totals
+  desc
+    Sumy po pikselach koła. t to część światła, którą przepuszczają koła nad nim, under to t razy to, co jest pod nim,
+    a missing to różnica między obrazem i tym, co widać bez niego.
+
+  through: Float
+  under_red: Float
+  under_green: Float
+  under_blue: Float
+  under_under: Float
+  missing_red: Float
+  missing_green: Float
+  missing_blue: Float
+  under_missing: Float
+
+fn totals_inside(sums: Sums, x: Float, y: Float, radius: Float) -> Totals
+  values = sums.values
+  width = sums.width
+  last = smaller(floor(y + radius), sums.height - 1)
+  var through = 0.0
+  var under_red = 0.0
+  var under_green = 0.0
+  var under_blue = 0.0
+  var under_under = 0.0
+  var missing_red = 0.0
+  var missing_green = 0.0
+  var missing_blue = 0.0
+  var under_missing = 0.0
+  var row = larger(0 - floor(radius - y), 0)
+  while row <= last
+    half = sqrt(abs(radius * radius - (row - y) * (row - y)))
+    from = 9 * (row * (width + 1) + larger(0 - floor(half - x), 0))
+    to = 9 * (row * (width + 1) + smaller(floor(x + half) + 1, width))
+    through = through + (at(values, to) - at(values, from))
+    under_red = under_red + (at(values, to + 1) - at(values, from + 1))
+    under_green = under_green + (at(values, to + 2) - at(values, from + 2))
+    under_blue = under_blue + (at(values, to + 3) - at(values, from + 3))
+    under_under = under_under + (at(values, to + 4) - at(values, from + 4))
+    missing_red = missing_red + (at(values, to + 5) - at(values, from + 5))
+    missing_green = missing_green + (at(values, to + 6) - at(values, from + 6))
+    missing_blue = missing_blue + (at(values, to + 7) - at(values, from + 7))
+    under_missing = under_missing + (at(values, to + 8) - at(values, from + 8))
+    row = row + 1
+  return Totals(through: through, under_red: under_red, under_green: under_green, under_blue: under_blue, under_under: under_under, missing_red: missing_red, missing_green: missing_green, missing_blue: missing_blue, under_missing: under_missing)
+
+fn best_opacity(t: Totals) -> Float
+  desc Krycie, które daje najmniejszy błąd, gdy kolor dobiera się do niego. Od 0,5 do 1.
+
+  if t.through < 0.000001
+    return 1
+  spread = t.under_under - (t.under_red * t.under_red + t.under_green * t.under_green + t.under_blue * t.under_blue) / t.through
+  if spread < 0.000001
+    return 1
+  return clamped(((t.missing_red * t.under_red + t.missing_green * t.under_green + t.missing_blue * t.under_blue) / t.through - t.under_missing) / spread, 0.5, 1)
+
+fn clamped(x: Float, low: Float, high: Float) -> Float
+  if x < low
+    return low
+  if x > high
+    return high
+  return x
+
+fn best_paint(t: Totals, missing: Float, under: Float, opacity: Float) -> Float
+  desc Najlepszy kolor razy krycie.
+
+  if t.through < 0.000001
+    return 0
+  return clamped((missing + opacity * under) / t.through, 0, opacity)
+
+fn gain(t: Totals) -> Float
+  desc O ile najlepsze koło w tym miejscu zmniejsza sumę kwadratów.
+
+  opacity = best_opacity(t)
+  red = best_paint(t, t.missing_red, t.under_red, opacity)
+  green = best_paint(t, t.missing_green, t.under_green, opacity)
+  blue = best_paint(t, t.missing_blue, t.under_blue, opacity)
+  paint = red * (t.missing_red + opacity * t.under_red) + green * (t.missing_green + opacity * t.under_green) + blue * (t.missing_blue + opacity * t.under_blue)
+  return 2 * paint - (red * red + green * green + blue * blue) * t.through - 2 * opacity * t.under_missing - opacity * opacity * t.under_under
+
+fn best_circle(place: Place, t: Totals) -> Circle
+  opacity = best_opacity(t)
+  red = best_paint(t, t.missing_red, t.under_red, opacity) / opacity
+  green = best_paint(t, t.missing_green, t.under_green, opacity) / opacity
+  blue = best_paint(t, t.missing_blue, t.under_blue, opacity) / opacity
+  return Circle(x: place.x, y: place.y, radius: place.radius, red: red, green: green, blue: blue, opacity: opacity)
+
+type Place
+  x: Float
+  y: Float
+  radius: Float
+  gain: Float
+
+fn place_at(sums: Sums, x: Float, y: Float, radius: Float) -> Place
+  return Place(x: x, y: y, radius: radius, gain: gain(totals_inside(sums, x, y, radius)))
+
+// Najpierw rzadka siatka na całym obrazie, a potem coraz mniejsze przesunięcia od najlepszego jej punktu.
+fn best_place(sums: Sums) -> Place
+  var best = best_on_grid(sums)
+  for step in [1.0, 0.5, 0.25, 0.125]
+    best = nudged(sums, best, step)
+  return best
+
+fn best_on_grid(sums: Sums) -> Place
+  var best = place_at(sums, 0, 0, 5)
+  var radius = 5.0
+  while radius <= 17
+    var y = 0.0
+    while y < sums.height
+      var x = 0.0
+      while x < sums.width
+        place = place_at(sums, x, y, radius)
+        if place.gain > best.gain
+          best = place
+        x = x + 3
+      y = y + 3
+    radius = radius + 3
+  return best
+
+fn nudged(sums: Sums, start: Place, step: Float) -> Place
+  var best = start
+  var previous = start.gain - 1
+  while best.gain > previous
+    previous = best.gain
+    at_x = best.x
+    at_y = best.y
+    at_radius = best.radius
+    best = better(sums, best, at_x - step, at_y, at_radius)
+    best = better(sums, best, at_x + step, at_y, at_radius)
+    best = better(sums, best, at_x, at_y - step, at_radius)
+    best = better(sums, best, at_x, at_y + step, at_radius)
+    best = better(sums, best, at_x, at_y, at_radius - step)
+    best = better(sums, best, at_x, at_y, at_radius + step)
+  return best
+
+fn better(sums: Sums, best: Place, x: Float, y: Float, radius: Float) -> Place
+  if x < 0 || y < 0 || x > sums.width - 1 || y > sums.height - 1 || radius < 5 || radius > 17
+    return best
+  place = place_at(sums, x, y, radius)
+  if place.gain > best.gain
+    return place
+  return best
+
+fn show_circles(circles: List<Circle>) -> String
+  var out = ""
+  for c in circles
+    out = out + join([c.x, c.y, c.radius, c.red, c.green, c.blue, c.opacity].map(n => to_string(n)), " ") + "\n"
+  return out

@@ -1,0 +1,22 @@
+// Nagłówki PPM, które zapisują różne programy, i pliki, które nie są obrazem.
+fn read_ppm(file: Bytes) -> Picture | PictureError
+  example read_ppm(to_bytes("P6 1 1 255 ABC")) == Raster(width: 1, height: 1, pixels: to_bytes("ABC"))
+  example read_ppm(to_bytes("P6\n# GIMP 2\n1 1\n255\nABC")) == Raster(width: 1, height: 1, pixels: to_bytes("ABC"))
+  example read_ppm(to_bytes("P6\n1 1\n255\n\n\n\n")) == Raster(width: 1, height: 1, pixels: to_bytes("\n\n\n"))
+  example read_ppm(to_bytes("P6\n1 1\n255\nABCD")) == NotPpm
+  example read_ppm(to_bytes("P6\n1 1\n255\n")) == NotPpm
+  example read_ppm(to_bytes("P5\n1 1\n255\nABC")) == NotPpm
+  example read_ppm(to_bytes("P6\n0 1\n255\nABC")) == NotPpm
+  example read_ppm(to_bytes("P6\n1 1\n65535\nABCDEF")) == NotPpm
+  example read_ppm(to_bytes("P61 1 255\nABC")) == NotPpm
+  example read_ppm(to_bytes("P6\n-1 1\n255\nABC")) == NotPpm
+  example read_ppm(to_bytes("P6\n99999999 99999999\n255\nABC")) == NotPpm
+  example read_ppm(to_bytes("P6")) == NotPpm
+  example read_ppm(bytes([])) == NotPpm
+
+fn to_canvas(picture: Picture) -> Canvas(α.rows == picture.height && α.cols == 3 * picture.width)
+  example to_canvas(Raster(width: 1, height: 2, pixels: bytes([0, 0, 255, 255, 0, 0]))).values == [0, 0, 1, 1, 0, 0]
+
+fn to_picture(canvas: Canvas) -> Picture(3 * α.width == canvas.cols && α.height == canvas.rows)
+  example to_picture(soai.Table(rows: 1, cols: 3, values: [-0.5, 0.001, 0.002])).pixels == bytes([0, 0, 1])
+  example to_picture(to_canvas(Raster(width: 1, height: 2, pixels: to_bytes("ABCxyz")))) == Raster(width: 1, height: 2, pixels: to_bytes("ABCxyz"))
