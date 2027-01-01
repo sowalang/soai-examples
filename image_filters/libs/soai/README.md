@@ -2,6 +2,8 @@
 
 Biblioteka do AI w języku [Sowa](https://github.com/sowalang/sowa), w całości w Sowie, bez kodu w Ruście. Na razie liczy na tablicach liczb: dodawanie, błąd średniokwadratowy, filtry obrazu i układy równań. Sieci neuronowych i liczenia gradientów jeszcze nie ma.
 
+**Wersje 0.x są próbne.** Biblioteki używa na razie jeden program, a funkcje i typy mogą się zmienić w każdej wersji.
+
 ```sh
 sowa add https://github.com/sowalang/soai
 ```
@@ -32,7 +34,7 @@ sowa review --base main
 
 Wynik tych poleceń wklej do opisu PR. Resztę opisu, czyli co ma przejrzeć człowiek, tłumaczy [Opis PR w Sowie](https://github.com/sowalang/sowa/blob/main/docs/pull-requests.md).
 
-Wersja to tag `vX.Y.Z`. Wydanego tagu się nie przesuwa: programy mają w `sowa.toml` hash plików i odrzucą inną treść. Poprawka to zawsze nowa wersja. Wersja 1.0.0 nazywała się `matrix`.
+Wersja to tag `vX.Y.Z`. Wydanego tagu się nie przesuwa: programy mają w `sowa.toml` hash plików i odrzucą inną treść. Poprawka to zawsze nowa wersja.
 
 ## Licencja
 
