@@ -35,7 +35,7 @@ Program wstawia koła po jednym i dla każdego miejsca od razu wylicza najlepszy
 - [src/pictures.sowa](src/pictures.sowa): obrazy PPM i zamiana na tablice.
 - [impl/](impl/): kod.
 - [tests/](tests/): dalsze testy, także całego programu na małych obrazach.
-- [sowa.toml](sowa.toml): `[libraries]` podaje adres, wersję i hash biblioteki [soai](https://github.com/sowalang/soai), z której są tablice i błąd średniokwadratowy. Ona też jest w Sowie, a jej źródła są w [libs/](libs/soai/).
+- [sowa.toml](sowa.toml): `[libraries]` podaje adres, wersję, commit i hash biblioteki [soai](https://github.com/sowalang/soai), z której są tablice i błąd średniokwadratowy. Ona też jest w Sowie, a jej źródła pobierają się same przy pierwszym uruchomieniu.
 
 ## Uruchomienie
 

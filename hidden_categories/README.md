@@ -21,7 +21,7 @@ Program szuka w zbiorze treningowym produktów podobnych do nowego i wybiera kat
 - [src/categories.sowa](src/categories.sowa): część wspólna i wybór kategorii.
 - [impl/](impl/): kod.
 - [tests/](tests/): dalsze testy, także całego programu na małych danych.
-- [sowa.toml](sowa.toml): `[libraries]` podaje adres, wersję i hash biblioteki [soai](https://github.com/sowalang/soai), z której są szukanie podobnych wierszy i czytanie `.npy`. Ona też jest w Sowie, a jej źródła są w [libs/](libs/soai/).
+- [sowa.toml](sowa.toml): `[libraries]` podaje adres, wersję, commit i hash biblioteki [soai](https://github.com/sowalang/soai), z której są szukanie podobnych wierszy i czytanie `.npy`. Ona też jest w Sowie, a jej źródła pobierają się same przy pierwszym uruchomieniu.
 
 ## Uruchomienie
 
