@@ -1,0 +1,82 @@
+type Equations
+  desc Układ równań na wagi filtra. Układy z różnych obrazów wystarczy dodać.
+
+  products: matrix.Matrix
+  sides: matrix.Matrix
+
+// Pochodna błędu po każdej wadze ma być zerem. Daje to równania: suma po wagach w z (okno i · okno j) · w(j)
+// = okno i · oryginał, gdzie okno i to cały obraz przesunięty tak, jak przesunięta jest i-ta waga filtra.
+// Jasności są całkowite, więc sumy iloczynów są dokładne, a zaokrągla dopiero rozwiązywanie układu.
+fn fit_kernel(pairs: List<Pair>(len(α) > 0), size: KernelSize, threads: Threads) -> Kernel(α.rows == size) | matrix.SolveError
+  all = add_up(threads.map(pairs, pair => picture_equations(pair, size)))
+  weights = try matrix.solve(all.products, all.sides.values)
+  return matrix.Table(rows: size, cols: size, values: weights)
+
+fn picture_equations(pair: Pair, size: Int) -> Equations
+  return add_up([Red, Green, Blue].map(color => color_equations(pair, color, size)))
+
+fn color_equations(pair: Pair, color: Color, size: Int) -> Equations
+  around = matrix.pad_edges(channel(pair.before, color), size / 2)
+  target = channel(pair.after, color)
+  return Equations(products: matrix.window_products(around, target.rows, target.cols), sides: matrix.correlate(around, target))
+
+fn add_up(parts: List<Equations>) -> Equations
+  var products = at(parts, 0).products
+  var sides = at(parts, 0).sides
+  var i = 1
+  while i < len(parts)
+    products = matrix.add(products, at(parts, i).products)
+    sides = matrix.add(sides, at(parts, i).sides)
+    i = i + 1
+  return Equations(products: products, sides: sides)
+
+fn filtered(picture: Picture, kernel: matrix.Matrix, color: Color) -> matrix.Matrix
+  return matrix.correlate(matrix.pad_edges(channel(picture, color), kernel.rows / 2), kernel)
+
+fn apply_kernel(picture: Picture, kernel: Kernel) -> Picture(α.width == picture.width && α.height == picture.height)
+  red = filtered(picture, kernel, Red).values
+  green = filtered(picture, kernel, Green).values
+  blue = filtered(picture, kernel, Blue).values
+  var out = bytes([])
+  var i = 0
+  while i < len(red)
+    out = out + bytes([to_byte(at(red, i)), to_byte(at(green, i)), to_byte(at(blue, i))])
+    i = i + 1
+  return Raster(width: picture.width, height: picture.height, pixels: out)
+
+fn to_byte(x: Float) -> Int
+  example to_byte(-3.2) == 0
+  example to_byte(7.5) == 8
+  example to_byte(255.5) == 255
+
+  if x < 0
+    return 0
+  if x >= 255
+    return 255
+  return floor(x + 0.5)
+
+fn average_error(pairs: List<Pair>(len(α) > 0), kernel: Kernel, threads: Threads) -> Float(α >= 0)
+  return sum(picture_errors(pairs, kernel, threads)) / len(pairs)
+
+// Filtr ma tu typ Matrix, a nie Kernel: warunek Kernel woła inny typ, a z takim typem w lambdzie
+// threads.map liczy po kolei.
+fn picture_errors(pairs: List<Pair>, kernel: matrix.Matrix, threads: Threads) -> List<Float>
+  return threads.map(pairs, pair => picture_error(pair, kernel))
+
+fn picture_error(pair: Pair, kernel: matrix.Matrix) -> Float
+  var total = 0.0
+  for color in [Red, Green, Blue]
+    total = total + matrix.mean_square_error(filtered(pair.before, kernel, color), channel(pair.after, color))
+  return total / 3 / (255 * 255)
+
+fn show_kernel(kernel: Kernel) -> String
+  var out = ""
+  var i = 0
+  while i < len(kernel.values)
+    out = out + to_string(at(kernel.values, i))
+    i = i + 1
+    if i % kernel.cols == 0
+      out = out + "\n"
+    else
+      out = out + " "
+  return out

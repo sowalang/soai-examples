@@ -1,0 +1,3 @@
+# Biblioteka: bez main i bez zasobów. Publiczne jest to, co stoi w src/matrix.sowa.
+[project]
+name = "matrix"

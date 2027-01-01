@@ -1,0 +1,26 @@
+// Nagłówki PPM, które zapisują różne programy, i pliki, które nie są obrazem.
+fn read_ppm(file: Bytes) -> Picture | PictureError
+  example read_ppm(to_bytes("P6 1 1 255 ABC")) == Raster(width: 1, height: 1, pixels: to_bytes("ABC"))
+  example read_ppm(to_bytes("P6\n# GIMP 2\n1 1\n255\nABC")) == Raster(width: 1, height: 1, pixels: to_bytes("ABC"))
+  example read_ppm(to_bytes("P6\n1 1\n255\n\n\n\n")) == Raster(width: 1, height: 1, pixels: to_bytes("\n\n\n"))
+  example read_ppm(to_bytes("P6\n1 1\n255\nABCD")) == NotPpm
+  example read_ppm(to_bytes("P6\n1 1\n255\n")) == NotPpm
+  example read_ppm(to_bytes("P5\n1 1\n255\nABC")) == NotPpm
+  example read_ppm(to_bytes("P6\n0 1\n255\nABC")) == NotPpm
+  example read_ppm(to_bytes("P6\n1 1\n65535\nABCDEF")) == NotPpm
+  example read_ppm(to_bytes("P61 1 255\nABC")) == NotPpm
+  example read_ppm(to_bytes("P6\n-1 1\n255\nABC")) == NotPpm
+  example read_ppm(to_bytes("P6\n99999999 99999999\n255\nABC")) == NotPpm
+  example read_ppm(to_bytes("P6")) == NotPpm
+  example read_ppm(bytes([])) == NotPpm
+
+fn write_ppm(picture: Picture) -> Bytes
+  example read_ppm(write_ppm(noise(3, 2, 1))) == noise(3, 2, 1)
+
+fn channel(picture: Picture, color: Color) -> matrix.Matrix(α.rows == picture.height && α.cols == picture.width)
+  example channel(Raster(width: 1, height: 2, pixels: bytes([10, 20, 30, 40, 50, 60])), Red).values == [10, 40]
+  example channel(Raster(width: 1, height: 2, pixels: bytes([10, 20, 30, 40, 50, 60])), Blue).values == [30, 60]
+
+fn enlarge(picture: Picture) -> Picture(α.width == 2 * picture.width && α.height == 2 * picture.height)
+  example enlarge(Raster(width: 1, height: 1, pixels: bytes([1, 2, 3]))).pixels == bytes([1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3])
+  example channel(enlarge(Raster(width: 2, height: 2, pixels: bytes([0, 0, 0, 160, 0, 0, 80, 0, 0, 240, 0, 0]))), Red).values == [0, 40, 120, 160, 20, 60, 140, 180, 60, 100, 180, 220, 80, 120, 200, 240]

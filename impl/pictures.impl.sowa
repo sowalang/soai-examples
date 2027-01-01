@@ -1,0 +1,120 @@
+type Header
+  width: Int
+  height: Int
+  start: Int
+
+fn read_ppm(file: Bytes) -> Picture | PictureError
+  header = try read_header(file)
+  if header.start >= len(file)
+    return NotPpm
+  pixels = slice(file, header.start, len(file))
+  raster = Raster(width: header.width, height: header.height, pixels: pixels)
+  return raster as Picture or return NotPpm
+
+fn read_header(file: Bytes) -> Header | PictureError
+  desc Nagłówek to P6, szerokość, wysokość i 255. Między nimi są odstępy i komentarze od # do końca linii.
+
+  example read_header(to_bytes("P6 # opis\n12 3\n255\nA")) == Header(width: 12, height: 3, start: 19)
+  example read_header(to_bytes("P6\n1")) == NotPpm
+
+  if len(file) < 2 || at(file, 0) != 80 || at(file, 1) != 54
+    return NotPpm
+  width = try read_number(file, 2)
+  height = try read_number(file, width.end)
+  highest = try read_number(file, height.end)
+  if highest.value != 255 || width.value == 0 || height.value == 0
+    return NotPpm
+  return Header(width: width.value, height: height.value, start: highest.end + 1)
+
+type Number
+  value: Int
+  end: Int
+
+fn read_number(file: Bytes, from: Int) -> Number | PictureError
+  desc Pierwsza liczba od miejsca from. Przed nią musi być odstęp, a po niej jeszcze jakiś bajt.
+
+  start = skip_blanks(file, from)
+  if start == from
+    return NotPpm
+  var value = 0
+  var i = start
+  while i < len(file) && at(file, i) >= 48 && at(file, i) <= 57 && i < start + 6
+    value = value * 10 + at(file, i) - 48
+    i = i + 1
+  if i == start || i >= len(file)
+    return NotPpm
+  return Number(value: value, end: i)
+
+fn skip_blanks(file: Bytes, from: Int) -> Int
+  var i = from
+  var comment = false
+  while i < len(file) && (comment || is_blank(at(file, i)) || at(file, i) == 35)
+    if at(file, i) == 35
+      comment = true
+    if at(file, i) == 10
+      comment = false
+    i = i + 1
+  return i
+
+fn is_blank(byte: Int) -> Bool
+  return byte == 32 || byte >= 9 && byte <= 13
+
+fn write_ppm(picture: Picture) -> Bytes
+  return to_bytes("P6\n" + to_string(picture.width) + " " + to_string(picture.height) + "\n255\n") + picture.pixels
+
+fn channel(picture: Picture, color: Color) -> matrix.Matrix(α.rows == picture.height && α.cols == picture.width)
+  pixels = picture.pixels
+  var values = []
+  var i = offset(color)
+  while i < len(pixels)
+    values = values + [to_float(at(pixels, i))]
+    i = i + 3
+  return matrix.Table(rows: picture.height, cols: picture.width, values: values)
+
+fn offset(color: Color) -> Int
+  match color
+    Red => return 0
+    Green => return 1
+    Blue => return 2
+
+// Środek nowego piksela leży ćwierć starego piksela od środka najbliższego starego.
+// Wzdłuż każdego boku bliższy piksel ma więc wagę 3/4, a dalszy 1/4.
+fn enlarge(picture: Picture) -> Picture(α.width == 2 * picture.width && α.height == 2 * picture.height)
+  pixels = picture.pixels
+  width = picture.width
+  height = picture.height
+  var out = bytes([])
+  var y = 0
+  while y < 2 * height
+    near_row = y / 2 * width
+    far_row = neighbour(y, height) * width
+    var x = 0
+    while x < 2 * width
+      near = x / 2
+      far = neighbour(x, width)
+      a = 3 * (near_row + near)
+      b = 3 * (near_row + far)
+      c = 3 * (far_row + near)
+      d = 3 * (far_row + far)
+      out = out + bytes([blend(pixels, a, b, c, d), blend(pixels, a + 1, b + 1, c + 1, d + 1), blend(pixels, a + 2, b + 2, c + 2, d + 2)])
+      x = x + 1
+    y = y + 1
+  return Raster(width: 2 * width, height: 2 * height, pixels: out)
+
+fn neighbour(i: Int, count: Int) -> Int
+  desc Drugi najbliższy stary piksel dla nowego o numerze i. Za brzegiem jest nim piksel z brzegu.
+
+  example neighbour(0, 4) == 0
+  example neighbour(2, 4) == 0
+  example neighbour(7, 4) == 3
+
+  if i % 2 == 0
+    if i == 0
+      return 0
+    return i / 2 - 1
+  if i / 2 + 1 == count
+    return i / 2
+  return i / 2 + 1
+
+fn blend(pixels: Bytes, a: Int, b: Int, c: Int, d: Int) -> Int
+  return (9 * at(pixels, a) + 3 * at(pixels, b) + 3 * at(pixels, c) + at(pixels, d) + 8) / 16

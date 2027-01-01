@@ -1,0 +1,94 @@
+type SaveError = NotSaved(path: String)
+type TaskError = ReadError | matrix.SolveError | SaveError
+
+fn main(terminal: Terminal, files: Files, threads: Threads)
+  match terminal.args()
+    [folder] =>
+      match solve_both(folder, files, terminal, threads)
+        Int total => terminal.write("Razem: " + to_string(total) + " na 100 punktów. Filtry i obrazy są w results/.\n")
+        TaskError e => fail(describe(e), terminal)
+    _ => fail("użycie: sowa run --release -- KATALOG", terminal)
+
+fn fail(message: String, terminal: Terminal)
+  terminal.write_error(message + "\n")
+  terminal.exit(1)
+
+fn describe(error: TaskError) -> String
+  match error
+    NoPictures e => return "nie ma żadnego pliku _original.ppm w " + e.folder
+    MissingPicture e => return "nie ma pliku " + e.path
+    BadPicture e => return "to nie jest obraz PPM: " + e.path
+    WrongSize e => return "zły rozmiar obrazu " + e.path
+    matrix.NoSingleSolution => return "za mało obrazów, żeby wyznaczyć filtr"
+    NotSaved e => return "nie można zapisać " + e.path
+
+fn solve_both(folder: String, files: Files, terminal: Terminal, threads: Threads) -> Int | TaskError
+  first = try solve_part(folder, Damaged, files, terminal, threads)
+  second = try solve_part(folder, Small, files, terminal, threads)
+  return first + second
+
+fn solve_part(folder: String, part: Part, files: Files, terminal: Terminal, threads: Threads) -> Int | TaskError
+  kernel = try fit_kernel(try read_pairs(folder + "/train", part, files), 9, threads)
+  checked = try read_pairs(folder + "/val", part, files)
+  error = average_error(checked, kernel, threads)
+  won = points(scale(part), error)
+  terminal.write(title(part) + ": błąd " + to_string(round(error, 6)) + ", " + to_string(won) + " na " + to_string(scale(part).most) + " punktów\n")
+  before = at(checked, 0).before
+  try save("results/" + name(part) + "_kernel.txt", to_bytes(show_kernel(kernel)), files)
+  try save("results/" + name(part) + "_before.ppm", write_ppm(before), files)
+  try save("results/" + name(part) + "_after.ppm", write_ppm(apply_kernel(before, kernel)), files)
+  return won
+
+fn title(part: Part) -> String
+  match part
+    Damaged => return "Część 1, uszkodzone obrazy"
+    Small => return "Część 2, powiększone obrazy"
+
+fn name(part: Part) -> String
+  match part
+    Damaged => return "damaged"
+    Small => return "small"
+
+fn save(path: String, content: Bytes, files: Files) -> FileSaved | SaveError
+  match files.write_bytes(path, content)
+    FileSaved => return FileSaved
+    FileError => return NotSaved(path: path)
+
+fn scale(part: Part) -> Scale
+  match part
+    Damaged => return Scale(best: 0.0077, worst: 0.0285, most: 70)
+    Small => return Scale(best: 0.035, worst: 0.0542, most: 30)
+
+fn points(scale: Scale(α.best < α.worst), error: Float(α >= 0)) -> Int(α >= 0 && α <= scale.most)
+  won = (scale.worst - error) / (scale.worst - scale.best) * scale.most
+  if won <= 0
+    return 0
+  if won >= scale.most
+    return scale.most
+  return floor(won + 0.5)
+
+fn read_pairs(folder: String, part: Part, files: Files) -> List<Pair>(len(α) > 0) | ReadError
+  names = files.list(folder) as List<String> or return NoPictures(folder: folder)
+  var out = []
+  for file in names
+    parts = split(file, "_original.ppm")
+    if len(parts) == 2 && at(parts, 1) == ""
+      out = out + [try read_pair(folder + "/" + at(parts, 0), part, files)]
+  if len(out) == 0
+    return NoPictures(folder: folder)
+  return out
+
+fn read_pair(start: String, part: Part, files: Files) -> Pair | ReadError
+  path = start + "_" + name(part) + ".ppm"
+  after = try read_picture(start + "_original.ppm", files)
+  before = resized(try read_picture(path, files), part)
+  return Versions(before: before, after: after) as Pair or return WrongSize(path: path)
+
+fn resized(picture: Picture, part: Part) -> Picture
+  match part
+    Damaged => return picture
+    Small => return enlarge(picture)
+
+fn read_picture(path: String, files: Files) -> Picture | ReadError
+  file = files.read_bytes(path) as Bytes or return MissingPicture(path: path)
+  return read_ppm(file) as Picture or return BadPicture(path: path)

@@ -1,0 +1,39 @@
+desc Zadanie z Olimpiady AI: jeden filtr ma naprawić uszkodzone obrazy, a drugi obrazy pomniejszone i znów powiększone.
+
+fn main(terminal: Terminal, files: Files, threads: Threads)
+  desc
+    Dostaje katalog z danymi. Filtrów szuka na obrazach z train/, a błąd i punkty liczy na obrazach z val/.
+    W results/ zapisuje oba filtry i pierwszy obraz z val/ przed filtrem i po nim.
+
+type Part = Damaged | Small
+  desc
+    Damaged to część 1: filtr działa na uszkodzony obraz.
+    Small to część 2: uszkodzony i pomniejszony obraz najpierw powiększa {enlarge}, a potem działa na niego filtr.
+
+type Scale
+  desc Błąd best i mniejszy daje most punktów, a worst i większy zero.
+
+  best: Float
+  worst: Float
+  most: Int(α > 0)
+
+fn scale(part: Part) -> Scale
+  desc Progi z treści zadania.
+
+  example scale(Damaged) == Scale(best: 0.0077, worst: 0.0285, most: 70)
+  example scale(Small) == Scale(best: 0.035, worst: 0.0542, most: 30)
+
+fn points(scale: Scale(α.best < α.worst), error: Float(α >= 0)) -> Int(α >= 0 && α <= scale.most)
+  desc Punkty za błąd między progami: im mniejszy, tym więcej, zaokrąglone do całych.
+
+  example points(Scale(best: 0.1, worst: 0.5, most: 70), 0.3) == 35
+
+type ReadError = NoPictures(folder: String) | MissingPicture(path: String)
+               | BadPicture(path: String) | WrongSize(path: String)
+
+fn read_pairs(folder: String, part: Part, files: Files) -> List<Pair>(len(α) > 0) | ReadError
+  desc
+    Czyta wszystkie obrazy z katalogu. Obraz 007 to pliki 007_original.ppm, 007_damaged.ppm i 007_small.ppm.
+    Dla Small obraz przed naprawą jest już powiększony, więc ma ten sam rozmiar co oryginał.
+
+  example read_pairs("train", Damaged, files) == NoPictures(folder: "train")

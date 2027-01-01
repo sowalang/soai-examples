@@ -1,0 +1,48 @@
+desc Działania na tablicach liczb: filtry obrazu, błąd średniokwadratowy i układy równań.
+
+type Table
+  desc Liczby w wierszach i kolumnach, zapisane w jednej liście: najpierw cały pierwszy wiersz, potem drugi.
+
+  rows: Int(α > 0)
+  cols: Int(α > 0)
+  values: List<Float>
+type Matrix = Table(len(α.values) == α.rows * α.cols)
+  desc Tablica, w której liczb jest dokładnie tyle, ile miejsc.
+
+fn add(a: Matrix, b: Matrix(α.rows == a.rows && α.cols == a.cols)) -> Matrix(α.rows == a.rows && α.cols == a.cols)
+  desc Dodaje liczby, które stoją w tym samym miejscu.
+
+  example add(Table(rows: 1, cols: 2, values: [1, 2]), Table(rows: 1, cols: 2, values: [30, 40])).values == [31, 42]
+
+fn mean_square_error(a: Matrix, b: Matrix(α.rows == a.rows && α.cols == a.cols)) -> Float(α >= 0)
+  desc Średnia z kwadratów różnic między liczbami z tego samego miejsca. Zero znaczy, że tablice są równe.
+
+  example mean_square_error(Table(rows: 1, cols: 2, values: [1, 5]), Table(rows: 1, cols: 2, values: [1, 2])) == 4.5
+
+fn pad_edges(m: Matrix, size: Int(α >= 0)) -> Matrix(α.rows == m.rows + 2 * size && α.cols == m.cols + 2 * size)
+  desc Dokłada ramkę szerokości size. Liczby w ramce powtarzają najbliższą liczbę z brzegu.
+
+  example pad_edges(Table(rows: 1, cols: 2, values: [1, 2]), 1).values == [1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2]
+
+fn correlate(m: Matrix, kernel: Matrix(α.rows <= m.rows && α.cols <= m.cols)) -> Matrix(α.rows == m.rows - kernel.rows + 1 && α.cols == m.cols - kernel.cols + 1)
+  desc
+    Przesuwa kernel po m. W każdym położeniu mnoży go przez liczby, które pod nim leżą, i sumuje iloczyny.
+    Kernel nie wychodzi poza m, więc wynik jest mniejszy od m.
+
+  example correlate(Table(rows: 1, cols: 4, values: [1, 2, 3, 4]), Table(rows: 1, cols: 2, values: [10, 1])).values == [12, 23, 34]
+
+fn window_products(m: Matrix, rows: Int(α > 0 && α <= m.rows), cols: Int(α > 0 && α <= m.cols)) -> Matrix(α.rows == α.cols && α.rows == (m.rows - rows + 1) * (m.cols - cols + 1))
+  desc
+    Mnoży każde okno rows × cols z m przez każde inne i sumuje iloczyny. Wiersz i kolumna wyniku
+    to numery okien, liczone tak jak liczby w tablicy. Z takich sum powstaje układ równań najmniejszych kwadratów.
+
+  example window_products(Table(rows: 1, cols: 3, values: [1, 2, 3]), 1, 2).values == [5, 8, 8, 13]
+
+type SolveError = NoSingleSolution
+  desc Układ nie ma rozwiązania albo ma ich wiele.
+
+fn solve(a: Matrix(α.rows == α.cols), b: List<Float>(len(α) == a.rows)) -> List<Float>(len(α) == a.rows) | SolveError
+  desc Rozwiązuje układ równań. Wiersz a to liczby przy niewiadomych w jednym równaniu, a b to prawe strony.
+
+  example solve(Table(rows: 2, cols: 2, values: [1, 1, 1, -1]), [10, 4]) == [7, 3]
+  example solve(Table(rows: 2, cols: 2, values: [1, 1, 2, 2]), [10, 20]) == NoSingleSolution

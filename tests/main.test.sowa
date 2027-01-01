@@ -1,0 +1,55 @@
+// Cały program na małych obrazach z szumu. Część 1 odwraca przesunięcie, więc ma komplet punktów.
+test Liczy obie części i zapisuje filtry oraz obrazy
+  before = noise(16, 16, 1)
+  other = noise(16, 16, 2)
+  files.write_bytes("data/train/1_original.ppm", write_ppm(shifted(before))) is FileSaved
+  files.write_bytes("data/train/1_damaged.ppm", write_ppm(before)) is FileSaved
+  files.write_bytes("data/train/1_small.ppm", write_ppm(noise(8, 8, 3))) is FileSaved
+  files.write_bytes("data/val/2_original.ppm", write_ppm(shifted(other))) is FileSaved
+  files.write_bytes("data/val/2_damaged.ppm", write_ppm(other)) is FileSaved
+  files.write_bytes("data/val/2_small.ppm", write_ppm(noise(8, 8, 4))) is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == ""
+  r.code == 0
+  starts_with(r.output, "Część 1, uszkodzone obrazy: błąd 0, 70 na 70 punktów\nCzęść 2, powiększone obrazy: błąd ")
+  contains(r.output, "Razem: 70 na 100 punktów.")
+  files.read_bytes("results/damaged_before.ppm") == write_ppm(other)
+  files.read_bytes("results/damaged_after.ppm") == write_ppm(shifted(other))
+  files.read_bytes("results/small_before.ppm") == write_ppm(enlarge(noise(8, 8, 4)))
+
+test Bez argumentu program mówi, jak go uruchomić
+  r = run_main(args: [])
+  r.output == ""
+  r.errors == "użycie: sowa run --release -- KATALOG\n"
+  r.code == 1
+
+test Pusty katalog to komunikat i kod 1
+  r = run_main(args: ["data"])
+  r.errors == "nie ma żadnego pliku _original.ppm w data/train\n"
+  r.code == 1
+
+test Brak jednej wersji obrazu
+  files.write_bytes("a/7_original.ppm", write_ppm(noise(4, 4, 1))) is FileSaved
+  read_pairs("a", Damaged, files) == MissingPicture(path: "a/7_damaged.ppm")
+
+test Plik, który nie jest obrazem
+  files.write_bytes("a/7_original.ppm", write_ppm(noise(4, 4, 1))) is FileSaved
+  files.write("a/7_damaged.ppm", "obraz") is FileSaved
+  read_pairs("a", Damaged, files) == BadPicture(path: "a/7_damaged.ppm")
+
+test Mały obraz musi mieć połowę szerokości i wysokości oryginału
+  files.write_bytes("a/7_original.ppm", write_ppm(noise(4, 4, 1))) is FileSaved
+  files.write_bytes("a/7_small.ppm", write_ppm(noise(4, 4, 1))) is FileSaved
+  read_pairs("a", Small, files) == WrongSize(path: "a/7_small.ppm")
+
+test Inne pliki w katalogu nie przeszkadzają
+  files.write_bytes("a/7_original.ppm", write_ppm(noise(4, 4, 1))) is FileSaved
+  files.write_bytes("a/7_damaged.ppm", write_ppm(noise(4, 4, 2))) is FileSaved
+  files.write("a/opis.txt", "x") is FileSaved
+  read_pairs("a", Damaged, files) == [Versions(before: noise(4, 4, 2), after: noise(4, 4, 1))]
+
+fn points(scale: Scale(α.best < α.worst), error: Float(α >= 0)) -> Int(α >= 0 && α <= scale.most)
+  example points(Scale(best: 0.1, worst: 0.5, most: 70), 0.1) == 70
+  example points(Scale(best: 0.1, worst: 0.5, most: 70), 0) == 70
+  example points(Scale(best: 0.1, worst: 0.5, most: 70), 0.5) == 0
+  example points(Scale(best: 0.1, worst: 0.5, most: 70), 3) == 0

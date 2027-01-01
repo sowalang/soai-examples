@@ -1,0 +1,14 @@
+# Filtry, które naprawiają uszkodzone obrazy: zadanie z Olimpiady AI policzone w samej Sowie.
+[project]
+name = "image_filters"
+
+# files widzi tylko katalog projektu: dane do przeczytania i results/ na wyniki.
+[resources]
+files = { type = "Files", dir = "." }
+
+# W testach każdy przykład dostaje pusty katalog w pamięci.
+[resources.test]
+files = { type = "Files", dir = "memory" }
+
+[libraries]
+matrix = { git = "https://github.com/sowalang/matrix", version = "1.0.0", hash = "sha384-1ac4f6108ef6c276087d58035dceec6a69d03ec82a01471001bbee71586f9a7b5a77f11a8bfb5d8f2435ae8f2d883cbd" }
