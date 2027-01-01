@@ -1,0 +1,99 @@
+// Cały program na małym zadaniu z dwiema cyframi: 1 to pionowa kreska, a 7 pozioma.
+test Uczy się, zapisuje odpowiedzi i podaje wynik
+  save_task(files, [1, 7, 1, 7]) is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == ""
+  r.code == 0
+  r.output == "Dobre odpowiedzi: 100%, 100 na 100 punktów. Odpowiedzi są w results/answers.npy.\n"
+  soai.read_npy(files.read_bytes("results/answers.npy") as Bytes or bytes([])) == soai.Table(rows: 4, cols: 1, values: [1, 7, 1, 7])
+
+test Zła odpowiedź obniża wynik
+  save_task(files, [1, 7, 7, 1]) is FileSaved
+  r = run_main(args: ["data"])
+  r.output == "Dobre odpowiedzi: 50%, 60 na 100 punktów. Odpowiedzi są w results/answers.npy.\n"
+
+test Bez argumentu program mówi, jak go uruchomić
+  r = run_main(args: [])
+  r.output == ""
+  r.errors == "użycie: sowa run --release hidden_digits -- KATALOG\n"
+  r.code == 1
+
+test Brak pliku to komunikat z jego nazwą
+  r = run_main(args: ["data"])
+  r.errors == "nie można przeczytać data/train.npz\n"
+  r.code == 1
+
+test Brak pliku z gotową siecią to komunikat
+  // 0 i 9 to najmniejsza i największa cyfra, jaka może być w pliku.
+  save_examples(files, "train", strokes(2, 0), [0, 9]) is FileSaved
+  save_examples(files, "val", strokes(2, 0), [0, 9]) is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "nie można przeczytać data/mnist_classifier.pth\n"
+  r.code == 1
+
+test Zły plik z siecią to komunikat
+  save_task(files, [1, 7]) is FileSaved
+  files.write("data/mnist_classifier.pth", "wagi") is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/mnist_classifier.pth: to nie jest plik z PyTorcha\n"
+  r.code == 1
+
+test Zły plik z obrazami to komunikat
+  files.write("data/train.npz", "obrazy") is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/train.npz: to nie jest dobry plik .npz\n"
+  r.code == 1
+
+test Brak tablicy w pliku z obrazami to komunikat
+  files.write_bytes("data/train.npz", zip(["images.npy"], [soai.write_npy(strokes(2, 0))])) is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/train.npz: nie ma w nim tablicy labels\n"
+  r.code == 1
+
+test Nieznany rodzaj tablicy to komunikat z powodem
+  header = "{'descr': '<c8', 'fortran_order': False, 'shape': (1,), }"
+  complex = bytes([147]) + to_bytes("NUMPY") + bytes([1, 0, len(header), 0]) + to_bytes(header) + four(0) + four(0)
+  files.write_bytes("data/train.npz", zip(["images.npy"], [complex])) is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/train.npz: images: typ danych <c8\n"
+  r.code == 1
+
+test Obrazy innej wielkości to komunikat
+  save_examples(files, "train", soai.Table(rows: 1, cols: 2, values: [0, 1]), [1]) is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/train.npz: obrazy nie mają 28 × 28 pikseli\n"
+  r.code == 1
+
+test Inna liczba cyfr niż obrazów to komunikat
+  save_examples(files, "train", strokes(3, 0), [1, 7]) is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/train.npz: liczba cyfr jest inna niż liczba obrazów\n"
+  r.code == 1
+
+test Coś innego niż cyfra w odpowiedziach to komunikat
+  message = "data/train.npz: w labels jest coś innego niż cyfra od 0 do 9\n"
+  save_examples(files, "train", strokes(2, 0), [1, -1]) is FileSaved
+  run_main(args: ["data"]).errors == message
+  save_examples(files, "train", strokes(2, 0), [1, 10]) is FileSaved
+  run_main(args: ["data"]).errors == message
+  save_examples(files, "train", strokes(2, 0), [1, 1.5]) is FileSaved
+  run_main(args: ["data"]).errors == message
+
+fn points(accuracy: Float(value >= 0 && value <= 1)) -> Int(value >= 0 && value <= 100)
+  example points(0) == 0
+  example points(1) == 100
+  // Tuż nad progiem i tuż pod kompletem. Połówka zaokrągla się w górę.
+  example points(0.355) == 2
+  example points(0.5985) == 99
+  example points(0.35125) == 1
+
+fn save_task(files: Files, answers: List<Float>) -> FileSaved | FileError
+  desc Dwie kreski do nauki, tyle nowych, ile jest odpowiedzi, i gotowa sieć, która na nic wyraźnie nie stawia.
+
+  try save_examples(files, "train", strokes(2, 0), [1, 7])
+  try save_examples(files, "val", strokes(max(1, len(answers)), 50), answers)
+  return files.write_bytes("data/mnist_classifier.pth", network_file(small_sizes()))
+
+fn save_examples(files: Files, name: String, images: soai.Matrix, labels: List<Float>) -> FileSaved | FileError
+  digits = soai.write_npy(soai.Table(rows: len(labels), cols: 1, values: labels))
+  return files.write_bytes("data/" + name + ".npz", zip(["images.npy", "labels.npy"], [soai.write_npy(images), digits]))

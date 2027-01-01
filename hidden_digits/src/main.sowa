@@ -1,0 +1,13 @@
+desc Zadanie z Olimpiady AI: rozpoznaje cyfrę, z której widać tylko 10 pikseli.
+
+fn main(terminal: Terminal, files: Files)
+  desc
+    Dostaje katalog z danymi zadania. Uczy się na obrazach z train.npz, zgaduje cyfry na obrazach z val.npz
+    i podaje, ile odpowiedzi jest dobrych. Same odpowiedzi zapisuje w results/answers.npy.
+
+fn points(accuracy: Float(value >= 0 && value <= 1)) -> Int(value >= 0 && value <= 100)
+  desc Punkty według zadania. Do 35% dobrych odpowiedzi jest 0, od 60% jest 100, a między nimi rosną równo.
+
+  example points(0.35) == 0
+  example points(0.47) == 48
+  example points(0.6) == 100

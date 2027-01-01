@@ -1,0 +1,204 @@
+type Dot
+  desc Widoczny piksel: wiersz i kolumna, po przesunięciu także między pikselami.
+
+  y: Float
+  x: Float
+
+fn draw(images: Drawings) -> Drawings(value.rows == images.rows)
+  rows = images.rows
+  values = images.values
+  var out = []
+  var i = 0
+  while i < rows
+    out = out + drawing(visible(values, i))
+    i = i + 1
+  return soai.Table(rows: rows, cols: 784, values: out)
+
+fn visible(values: List<Float>, image: Int) -> List<Dot>
+  desc Piksele obrazu o tym numerze, które nie są zerem.
+
+  var out = []
+  var i = 0
+  while i < 784
+    if at(values, image * 784 + i) != 0
+      out = out + [Dot(y: to_float(i / 28), x: to_float(i % 28))]
+    i = i + 1
+  return out
+
+fn drawing(dots: List<Dot>) -> List<Float>
+  desc Obraz 28 × 28 z plamą wokół każdego punktu. Tam, gdzie plamy razem dają więcej niż 1, zostaje 1.
+
+  example drawing([]).filter(light => light != 0) == []
+
+  var out = blank()
+  for dot in dots
+    down = spot(dot.y)
+    right = spot(dot.x)
+    var i = 0
+    while i < 784
+      out = replace_at(out, i, at(out, i) + at(down, i / 28) * at(right, i % 28))
+      i = i + 1
+  return out.map(light => min(light, 1))
+
+fn blank() -> List<Float>
+  var out = []
+  while len(out) < 784
+    out = out + [0.0]
+  return out
+
+fn spot(center: Float) -> List<Float>
+  desc Jasność plamy w 28 kolejnych pikselach jednej linii: 1 w środku, a 1,6 piksela dalej ok. 0,61.
+
+  example at(spot(5), 5) == 1
+
+  var out = []
+  var i = 0
+  while i < 28
+    away = (i - center) / 1.6
+    out = out + [soai.exp(-away * away / 2)]
+    i = i + 1
+  return out
+
+fn halved(drawn: Drawings) -> soai.Matrix(value.rows == drawn.rows && value.cols == 196)
+  desc Obrazy 14 × 14. Mniejsza sieć uczy się szybciej, a rozmyty rysunek nic na tym nie traci.
+
+  rows = drawn.rows
+  values = drawn.values
+  var out = []
+  var i = 0
+  while i < rows
+    out = out + smaller(values, i * 784)
+    i = i + 1
+  return soai.Table(rows: rows, cols: 196, values: out)
+
+fn smaller(values: List<Float>, start: Int) -> List<Float>
+  desc Jeden obraz 14 × 14. Każdy piksel to średnia z czterech.
+
+  // Piksel 29 stoi w drugim wierszu i drugiej kolumnie, a 58 w trzecim wierszu i trzeciej kolumnie.
+  example smaller(soai.one_hot([29], 784).values, 0) == soai.one_hot([0], 196).values.map(light => light / 4)
+  example smaller(soai.one_hot([58], 784).values, 0) == soai.one_hot([15], 196).values.map(light => light / 4)
+
+  var out = []
+  var i = 0
+  while i < 196
+    corner = start + i / 14 * 56 + i % 14 * 2
+    out = out + [(at(values, corner) + at(values, corner + 1) + at(values, corner + 28) + at(values, corner + 29)) / 4]
+    i = i + 1
+  return out
+
+fn variants(images: Drawings, digits: List<Digit>(len(value) == images.rows), times: Int(value > 0 && value <= 100)) -> soai.Matrix(value.rows == images.rows * times && value.cols == 196)
+  // Jedna odmiana zużywa 17 liczb: numer drugiego obrazu, 10 punktów, 4 liczby przekształcenia i 2 przesunięcia.
+  rows = images.rows
+  count = rows * times
+  random = soai.random_numbers(count * 17, 1)
+  values = images.values
+  same = numbers_by_digit(digits)
+  var out = []
+  var i = 0
+  while i < count
+    first = i % rows
+    others = at(same, at(digits, first))
+    second = at(others, floor(at(random, i * 17) * len(others)))
+    dots = ten_of(visible(values, first) + visible(values, second), random, i * 17 + 1)
+    out = out + smaller(drawing(moved(dots, random, i * 17 + 11)), 0)
+    i = i + 1
+  return soai.Table(rows: count, cols: 196, values: out)
+
+fn numbers_by_digit(digits: List<Digit>) -> List<List<Int>>
+  desc Numery obrazów każdej z dziesięciu cyfr.
+
+  example numbers_by_digit([1, 0, 1]) == [[1], [0, 2], [], [], [], [], [], [], [], []]
+
+  var out = []
+  while len(out) < 10
+    digit = len(out)
+    var numbers = []
+    var i = 0
+    while i < len(digits)
+      if at(digits, i) == digit
+        numbers = numbers + [i]
+      i = i + 1
+    out = out + [numbers]
+  return out
+
+fn ten_of(dots: List<Dot>, random: List<Float>, start: Int) -> List<Dot>
+  desc Dziesięć różnych punktów z listy, a gdy jest ich mniej, wszystkie.
+
+  // Z trzech punktów: ostatni, a potem z dwóch, które zostały, znowu ostatni, czyli pierwszy z listy.
+  example ten_of([Dot(y: 0, x: 0), Dot(y: 1, x: 1), Dot(y: 2, x: 2)], [9, 0.9, 0.9, 0.9], 1).map(dot => dot.x) == [2, 0, 1]
+
+  var left = dots
+  var out = []
+  while len(out) < 10 && len(out) < len(dots)
+    // Wybrany punkt idzie na początek, a jego miejsce zajmuje ten, który tam stał.
+    first = len(out)
+    chosen = first + floor(at(random, start + first) * (len(dots) - first))
+    out = out + [at(left, chosen)]
+    left = replace_at(left, chosen, at(left, first))
+  return out
+
+fn moved(dots: List<Dot>, random: List<Float>, start: Int) -> List<Dot>
+  desc Te same punkty po losowym obrocie i rozciągnięciu wokół środka obrazu oraz przesunięciu do 1 piksela.
+
+  example moved([Dot(y: 3, x: 20)], [0.5, 0.5, 0.5, 0.5, 0.5, 0.5], 0) == [Dot(y: 3, x: 20)]
+  // Od środka (13,5) punkt jest 10 niżej i 20 dalej: y = 10 · 0,9 + 20 · 0,1 i 1 w dół, x = 10 · (-0,2) + 20 · 1,1 i 0,5 w lewo.
+  example moved([Dot(y: 23.5, x: 33.5)], [9, 0.25, 0.75, 0, 0.75, 1, 0.25], 1).map(dot => [round(dot.y, 9), round(dot.x, 9)]) == [[25.5, 33]]
+
+  a = at(random, start) * 0.4 + 0.8
+  b = at(random, start + 1) * 0.4 - 0.2
+  c = at(random, start + 2) * 0.4 - 0.2
+  d = at(random, start + 3) * 0.4 + 0.8
+  down = at(random, start + 4) * 2 - 1
+  right = at(random, start + 5) * 2 - 1
+  var out = []
+  for dot in dots
+    y = dot.y - 13.5
+    x = dot.x - 13.5
+    out = out + [Dot(y: y * a + x * b + 13.5 + down, x: y * c + x * d + 13.5 + right)]
+  return out
+
+type Layer
+  weights: soai.Matrix
+  bias: List<Float>
+
+fn ready_answers(file: Bytes, drawn: Drawings) -> soai.Matrix(value.rows == drawn.rows && value.cols == 10) | BadNetwork
+  // Numery warstw z pliku. Między nimi stoją warstwy bez wag: relu, max_pool i spłaszczenie obrazu w jeden wiersz.
+  first = try read_layer(file, "net.0", 9)
+  second = try read_layer(file, "net.3", first.weights.rows * 9)
+  third = try read_layer(file, "net.7", second.weights.rows * 49)
+  fourth = try read_layer(file, "net.9", third.weights.rows)
+  if fourth.weights.rows != 10
+    return BadNetwork(reason: "sieć nie ma 10 wyjść")
+  // Sieć uczyła się na obrazach w takiej skali: średnia jasność 0,1307 i odchylenie standardowe 0,3081.
+  scaled = drawn with values: drawn.values.map(light => (light - 0.1307) / 0.3081)
+  images = soai.Pictures(channels: 1, height: 28, width: 28, pixels: scaled)
+  small = shapes(shapes(images, first), second)
+  hidden = soai.relu(soai.dense(small.pixels, third.weights, third.bias))
+  return soai.dense(hidden, fourth.weights, fourth.bias)
+
+fn shapes(images: soai.Images, layer: Layer) -> soai.Images
+  desc Warstwa splotowa, a po niej obraz dwa razy mniejszy.
+
+  kernels = soai.Pictures(channels: images.channels, height: 3, width: 3, pixels: layer.weights)
+  found = soai.convolve(images, kernels, layer.bias)
+  return soai.max_pool(found with pixels: soai.relu(found.pixels), 2)
+
+fn read_layer(file: Bytes, name: String, cols: Int) -> Layer | BadNetwork
+  weights = try read_weights(file, name + ".weight")
+  bias = try read_weights(file, name + ".bias")
+  if weights.cols != cols || len(bias.values) != weights.rows
+    return BadNetwork(reason: "warstwa " + name + " ma inne wymiary niż w zadaniu")
+  return Layer(weights: weights, bias: bias.values)
+
+fn read_weights(file: Bytes, name: String) -> soai.Matrix | BadNetwork
+  match soai.read_pth(file, name)
+    soai.Matrix m => return m
+    soai.NotTorch => return BadNetwork(reason: "to nie jest plik z PyTorcha")
+    soai.NoArray => return BadNetwork(reason: "nie ma w nim tablicy " + name)
+    soai.NotSupported e => return BadNetwork(reason: name + ": " + e.reason)
+
+// Głos gotowej sieci jest słabszy, bo zna całe cyfry, a nie takie z 10 pikseli. Mnożnik 0,2 wyrównuje jej zbyt pewne odpowiedzi.
+fn guess(network: DigitNetwork, ready: soai.Matrix(value.cols == 10), drawn: Drawings(value.rows == ready.rows)) -> List<Digit>(len(value) == drawn.rows)
+  own = soai.predict(network, halved(drawn))
+  advice = soai.softmax(ready with values: ready.values.map(number => number * 0.2))
+  return soai.largest_columns(soai.add(own, advice))

@@ -1,0 +1,38 @@
+desc Rozpoznawanie cyfry po kilku pikselach.
+
+type Digit = Int(value >= 0 && value <= 9)
+
+type Drawings = soai.Matrix(value.cols == 784)
+  desc Obrazy 28 × 28 pikseli, każdy w osobnym wierszu. Zero to czarne tło albo piksel, którego nie widać.
+
+type DigitNetwork = soai.Network(value.hidden.cols == 196 && value.output.rows == 10)
+  desc Sieć, która z obrazu zmniejszonego do 14 × 14 pikseli liczy 10 liczb, po jednej dla każdej cyfry.
+
+fn draw(images: Drawings) -> Drawings(value.rows == images.rows)
+  desc
+    Zamienia każdy widoczny piksel na rozmytą plamę. Plamy blisko siebie się łączą, więc z kilku punktów
+    powstaje zarys cyfry.
+
+  // Jeden punkt: w środku ma jasność 1, a piksel obok 0,82.
+  example
+    light = draw(soai.one_hot([405], 784)).values
+    [at(light, 405), round(at(light, 406), 2)] == [1, 0.82]
+
+fn variants(images: Drawings, digits: List<Digit>(len(value) == images.rows), times: Int(value > 0 && value <= 100)) -> soai.Matrix(value.rows == images.rows * times && value.cols == 196)
+  desc
+    Obrazy, na których uczy się sieć, zmniejszone do 14 × 14 pikseli. Z każdego obrazu robi times odmian: miesza jego
+    piksele z pikselami innego obrazu tej samej cyfry, a potem trochę je obraca, rozciąga i przesuwa. Najpierw stoi
+    po jednej odmianie każdego obrazu, potem po drugiej i tak dalej.
+
+fn ready_answers(file: Bytes, drawn: Drawings) -> soai.Matrix(value.rows == drawn.rows && value.cols == 10) | BadNetwork
+  desc
+    Odpowiedzi gotowej sieci z zadania, która zna całe cyfry. Im większa liczba w kolumnie, tym bardziej
+    sieć stawia na tę cyfrę. file to plik .pth z wagami, a drawn to obrazy z {draw}.
+
+  example ready_answers(to_bytes("abc"), soai.one_hot([5], 784)) == BadNetwork(reason: "to nie jest plik z PyTorcha")
+
+type BadNetwork
+  reason: String
+
+fn guess(network: DigitNetwork, ready: soai.Matrix(value.cols == 10), drawn: Drawings(value.rows == ready.rows)) -> List<Digit>(len(value) == drawn.rows)
+  desc Cyfra dla każdego obrazu z {draw}. Łączy odpowiedzi sieci nauczonej na {variants} i słabszy głos z {ready_answers}.

@@ -1,0 +1,14 @@
+# Rozpoznawanie cyfr, z których widać tylko 10 pikseli: zadanie z Olimpiady AI w samej Sowie.
+[project]
+name = "hidden_digits"
+
+# files widzi tylko katalog projektu: dane do przeczytania i results/ na odpowiedzi.
+[resources]
+files = { type = "Files", dir = "." }
+
+# W testach każdy przykład dostaje pusty katalog w pamięci.
+[resources.test]
+files = { type = "Files", dir = "memory" }
+
+[libraries]
+soai = { git = "https://github.com/sowalang/soai", version = "0.3.0", commit = "cd4df8afbcb54a8780863dabbf4449e6ed543f39", hash = "sha384-13a26298c2b736ff8993d703cf9a84aaffe4d3610eeeed2aff9355283971a2bfd858b47e35904178289fa523561d5514" }
