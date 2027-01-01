@@ -3,10 +3,10 @@ desc Kolorowe obrazy: pliki PPM, jasność jednego koloru i powiększanie.
 type Raster
   desc Każdy piksel to trzy bajty: czerwony, zielony i niebieski. Najpierw górny wiersz, od lewej do prawej.
 
-  width: Int(α > 0)
-  height: Int(α > 0)
+  width: Int(value > 0)
+  height: Int(value > 0)
   pixels: Bytes
-type Picture = Raster(len(α.pixels) == 3 * α.width * α.height)
+type Picture = Raster(len(value.pixels) == 3 * value.width * value.height)
   desc Obraz, w którym bajtów jest dokładnie tyle, ile trzeba.
 type Color = Red | Green | Blue
 type PictureError = NotPpm
@@ -22,12 +22,12 @@ fn write_ppm(picture: Picture) -> Bytes
 
   example write_ppm(Raster(width: 2, height: 1, pixels: to_bytes("ABCDEF"))) == to_bytes("P6\n2 1\n255\nABCDEF")
 
-fn channel(picture: Picture, color: Color) -> soai.Matrix(α.rows == picture.height && α.cols == picture.width)
+fn channel(picture: Picture, color: Color) -> soai.Matrix(value.rows == picture.height && value.cols == picture.width)
   desc Jasność jednego koloru w każdym pikselu, od 0 do 255.
 
   example channel(Raster(width: 2, height: 1, pixels: bytes([10, 20, 30, 40, 50, 60])), Green).values == [20, 50]
 
-fn enlarge(picture: Picture) -> Picture(α.width == 2 * picture.width && α.height == 2 * picture.height)
+fn enlarge(picture: Picture) -> Picture(value.width == 2 * picture.width && value.height == 2 * picture.height)
   desc Obraz dwa razy szerszy i wyższy. Nowy piksel to średnia czterech najbliższych starych: bliższy liczy się bardziej.
 
   example enlarge(Raster(width: 2, height: 1, pixels: bytes([0, 0, 0, 100, 100, 100]))).pixels == bytes([0, 0, 0, 25, 25, 25, 75, 75, 75, 100, 100, 100, 0, 0, 0, 25, 25, 25, 75, 75, 75, 100, 100, 100])

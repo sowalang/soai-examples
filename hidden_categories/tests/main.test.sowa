@@ -47,12 +47,12 @@ test Inna długość osadzeń to komunikat
   r.errors == "data/val_embeddings.npy: osadzenia mają inną długość niż w train_embeddings.npy\n"
   r.code == 1
 
-fn points(score: Float(α >= 0 && α <= 1)) -> Int(α >= 0 && α <= 100)
+fn points(score: Float(value >= 0 && value <= 1)) -> Int(value >= 0 && value <= 100)
   example points(0) == 0
   example points(1) == 100
   example points(0.4154) == 55
 
-fn save_shop(files: Files, asked: List<Float>(len(α) > 0), answers: String) -> FileSaved | FileError
+fn save_shop(files: Files, asked: List<Float>(len(value) > 0), answers: String) -> FileSaved | FileError
   desc Książki leżą w kierunku pierwszej liczby, a ogród w kierunku drugiej. asked to osadzenia dwóch nowych produktów.
 
   known = soai.Table(rows: 4, cols: 2, values: [1, 0.1, 2, 0, 0, 1, 0.1, 3])

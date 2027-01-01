@@ -7,7 +7,7 @@ type Equations
 // Pochodna błędu po każdej wadze ma być zerem. Daje to równania: suma po wagach w z (okno i · okno j) · w(j)
 // = okno i · oryginał, gdzie okno i to cały obraz przesunięty tak, jak przesunięta jest i-ta waga filtra.
 // Jasności są całkowite, więc sumy iloczynów są dokładne, a zaokrągla dopiero rozwiązywanie układu.
-fn fit_kernel(pairs: List<Pair>(len(α) > 0), size: KernelSize, threads: Threads) -> Kernel(α.rows == size) | soai.SolveError
+fn fit_kernel(pairs: List<Pair>(len(value) > 0), size: KernelSize, threads: Threads) -> Kernel(value.rows == size) | soai.SolveError
   all = add_up(threads.map(pairs, pair => picture_equations(pair, size)))
   weights = try soai.solve(all.products, all.sides.values)
   return soai.Table(rows: size, cols: size, values: weights)
@@ -33,7 +33,7 @@ fn add_up(parts: List<Equations>) -> Equations
 fn filtered(picture: Picture, kernel: soai.Matrix, color: Color) -> soai.Matrix
   return soai.correlate(soai.pad_edges(channel(picture, color), kernel.rows / 2), kernel)
 
-fn apply_kernel(picture: Picture, kernel: Kernel) -> Picture(α.width == picture.width && α.height == picture.height)
+fn apply_kernel(picture: Picture, kernel: Kernel) -> Picture(value.width == picture.width && value.height == picture.height)
   red = filtered(picture, kernel, Red).values
   green = filtered(picture, kernel, Green).values
   blue = filtered(picture, kernel, Blue).values
@@ -55,7 +55,7 @@ fn to_byte(x: Float) -> Int
     return 255
   return floor(x + 0.5)
 
-fn average_error(pairs: List<Pair>(len(α) > 0), kernel: Kernel, threads: Threads) -> Float(α >= 0)
+fn average_error(pairs: List<Pair>(len(value) > 0), kernel: Kernel, threads: Threads) -> Float(value >= 0)
   return sum(picture_errors(pairs, kernel, threads)) / len(pairs)
 
 // Filtr ma tu typ Matrix, a nie Kernel: warunek Kernel woła inny typ, a z takim typem w lambdzie

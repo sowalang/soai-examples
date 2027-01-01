@@ -59,7 +59,7 @@ fn scale(part: Part) -> Scale
     Damaged => return Scale(best: 0.0077, worst: 0.0285, most: 70)
     Small => return Scale(best: 0.035, worst: 0.0542, most: 30)
 
-fn points(scale: Scale(α.best < α.worst), error: Float(α >= 0)) -> Int(α >= 0 && α <= scale.most)
+fn points(scale: Scale(value.best < value.worst), error: Float(value >= 0)) -> Int(value >= 0 && value <= scale.most)
   won = (scale.worst - error) / (scale.worst - scale.best) * scale.most
   if won <= 0
     return 0
@@ -67,7 +67,7 @@ fn points(scale: Scale(α.best < α.worst), error: Float(α >= 0)) -> Int(α >= 
     return scale.most
   return floor(won + 0.5)
 
-fn read_pairs(folder: String, part: Part, files: Files) -> List<Pair>(len(α) > 0) | ReadError
+fn read_pairs(folder: String, part: Part, files: Files) -> List<Pair>(len(value) > 0) | ReadError
   names = files.list(folder) as List<String> or return NoPictures(folder: folder)
   var out = []
   for file in names

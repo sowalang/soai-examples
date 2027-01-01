@@ -5,14 +5,14 @@ fn main(terminal: Terminal, files: Files)
     Dostaje katalog z danymi zadania. Uczy sieć na train_data, przycina ją i ocenia na valid_data.
     Wagi zapisuje w results/ jako pliki .npy, które Python wczyta do sieci z zadania.
 
-fn score(error: Float(α >= 0), zeros: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1)
+fn score(error: Float(value >= 0), zeros: Float(value >= 0 && value <= 1)) -> Float(value >= 0 && value <= 1)
   desc Wynik według wzoru z zadania. error to błąd średniokwadratowy, a zeros to część wag równych zeru.
 
   example score(0, 1) == 1
   example score(1000, 1) == 0
   example round(score(190, 0.64), 6) == 0.373248
 
-fn points(score: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1.5)
+fn points(score: Float(value >= 0 && value <= 1)) -> Float(value >= 0 && value <= 1.5)
   desc Punkty za wynik. Według zadania do 0,085 jest 0, od 0,95 jest 1,5, a między nimi rosną równo.
 
   example points(0.085) == 0

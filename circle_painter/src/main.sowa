@@ -5,7 +5,7 @@ fn main(terminal: Terminal, files: Files, threads: Threads)
     Dostaje katalog z obrazami PPM. W każdym szuka 10 kół, rysuje je i liczy błąd, a na końcu punkty.
     W results/ zapisuje dla obrazu 007 koła w 007.txt i to, co z nich wyszło, w 007.ppm.
 
-fn points(error: Float(α >= 0)) -> Int(α >= 0 && α <= 100)
+fn points(error: Float(value >= 0)) -> Int(value >= 0 && value <= 100)
   desc Punkty za średni błąd, zaokrąglone do całych. Według zadania do 0,01 jest 100, od 0,02 zero, a między nimi maleją równo.
 
   example points(0.01) == 100
@@ -19,7 +19,7 @@ type Painting
   picture: Picture
 type ReadError = NoPictures(folder: String) | BadPicture(path: String)
 
-fn read_paintings(folder: String, files: Files) -> List<Painting>(len(α) > 0) | ReadError
+fn read_paintings(folder: String, files: Files) -> List<Painting>(len(value) > 0) | ReadError
   desc Czyta wszystkie pliki .ppm z katalogu.
 
   example read_paintings("data", files) == NoPictures(folder: "data")

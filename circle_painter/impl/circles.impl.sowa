@@ -1,4 +1,4 @@
-fn draw(circles: List<Circle>, width: Int(α > 0), height: Int(α > 0)) -> Canvas(α.rows == height && α.cols == 3 * width)
+fn draw(circles: List<Circle>, width: Int(value > 0), height: Int(value > 0)) -> Canvas(value.rows == height && value.cols == 3 * width)
   return soai.Table(rows: height, cols: 3 * width, values: painted(plain(width, height, 1), circles, width, height))
 
 fn plain(width: Int, height: Int, brightness: Float) -> List<Float>
@@ -93,7 +93,7 @@ fn exp(x: Float) -> Float
 
 // Zaczyna od pustej kartki i wstawia po jednym kole. Potem wyjmuje je po kolei i wstawia od nowa, bo przy innych
 // kołach wokół najlepsze miejsce może być już gdzie indziej. Kończy, gdy żadnego koła nie da się tak poprawić.
-fn find_circles(target: Canvas, count: Int(α >= 0 && α <= 10)) -> List<Circle>(len(α) == count)
+fn find_circles(target: Canvas, count: Int(value >= 0 && value <= 10)) -> List<Circle>(len(value) == count)
   var circles = []
   while len(circles) < count
     circles = with_best_circle(circles, target)

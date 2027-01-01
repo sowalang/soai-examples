@@ -1,4 +1,4 @@
-fn overlap(a: List<String>, b: List<String>) -> Float(α >= 0 && α <= 1)
+fn overlap(a: List<String>, b: List<String>) -> Float(value >= 0 && value <= 1)
   left = distinct(a)
   right = distinct(b)
   all = len(distinct(left + right))

@@ -48,7 +48,7 @@ test Inne pliki w katalogu nie przeszkadzają
   files.write("a/opis.txt", "x") is FileSaved
   read_pairs("a", Damaged, files) == [Versions(before: noise(4, 4, 2), after: noise(4, 4, 1))]
 
-fn points(scale: Scale(α.best < α.worst), error: Float(α >= 0)) -> Int(α >= 0 && α <= scale.most)
+fn points(scale: Scale(value.best < value.worst), error: Float(value >= 0)) -> Int(value >= 0 && value <= scale.most)
   example points(Scale(best: 0.1, worst: 0.5, most: 70), 0.1) == 70
   example points(Scale(best: 0.1, worst: 0.5, most: 70), 0) == 70
   example points(Scale(best: 0.1, worst: 0.5, most: 70), 0.5) == 0

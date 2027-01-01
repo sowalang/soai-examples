@@ -5,7 +5,7 @@ fn main(terminal: Terminal, files: Files)
     Dostaje plik .npz z sygnałami. Uczy las na X_train i y_train, rozpoznaje sygnały z X_validation
     i porównuje odpowiedzi z y_validation. Zapisuje je w results/answers.txt, po jednej w wierszu.
 
-fn points(score: Float(α >= 0 && α <= 1)) -> Int(α >= 0 && α <= 100)
+fn points(score: Float(value >= 0 && value <= 1)) -> Int(value >= 0 && value <= 100)
   desc Punkty za zrównoważoną dokładność, zaokrąglone do całych. Według zadania do 0,75 jest 0, od 0,98 jest 100.
 
   example points(0.75) == 0

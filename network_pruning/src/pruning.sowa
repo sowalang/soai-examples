@@ -1,6 +1,6 @@
 desc Uczenie małej sieci, przycinanie jej i wstawianie w dużą.
 
-fn learn_sparse(inputs: soai.Matrix, targets: soai.Matrix(α.rows == inputs.rows), steps: List<Step>(len(α) > 0), neurons: Int(α > 0)) -> soai.Network(α.hidden.cols == inputs.cols && α.hidden.rows == neurons && α.output.rows == targets.cols)
+fn learn_sparse(inputs: soai.Matrix, targets: soai.Matrix(value.rows == inputs.rows), steps: List<Step>(len(value) > 0), neurons: Int(value > 0)) -> soai.Network(value.hidden.cols == inputs.cols && value.hidden.rows == neurons && value.output.rows == targets.cols)
   desc
     Uczy sieć zgadywać wiersze targets z wierszy inputs. Przed każdym krokiem zostawia tylko jego weights
     najważniejszych wag, a pozostałe zeruje na stałe.
@@ -8,14 +8,14 @@ fn learn_sparse(inputs: soai.Matrix, targets: soai.Matrix(α.rows == inputs.rows
 type Step
   desc epochs: ile razy przejść przez wszystkie wiersze. rate: jak duża jest pierwsza poprawka wag.
 
-  weights: Int(α > 0)
-  epochs: Int(α > 0 && α <= 100)
-  rate: Float(α > 0 && α <= 0.1)
+  weights: Int(value > 0)
+  epochs: Int(value > 0 && value <= 100)
+  rate: Float(value > 0 && value <= 0.1)
 
-fn widen(network: soai.Network, neurons: Int(α >= network.hidden.rows)) -> soai.Network(α.hidden.rows == neurons && α.hidden.cols == network.hidden.cols && α.output.rows == network.output.rows)
+fn widen(network: soai.Network, neurons: Int(value >= network.hidden.rows)) -> soai.Network(value.hidden.rows == neurons && value.hidden.cols == network.hidden.cols && value.output.rows == network.output.rows)
   desc Dokłada neurony, których wszystkie wagi są zerami. Sieć odpowiada tak samo jak przedtem.
 
-fn zero_share(network: soai.Network) -> Float(α >= 0 && α <= 1)
+fn zero_share(network: soai.Network) -> Float(value >= 0 && value <= 1)
   desc Jaka część wag jest zerem. Bias też się liczy.
 
   example

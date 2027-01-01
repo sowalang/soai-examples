@@ -15,7 +15,7 @@ type Scale
 
   best: Float
   worst: Float
-  most: Int(α > 0)
+  most: Int(value > 0)
 
 fn scale(part: Part) -> Scale
   desc Progi z treści zadania.
@@ -23,7 +23,7 @@ fn scale(part: Part) -> Scale
   example scale(Damaged) == Scale(best: 0.0077, worst: 0.0285, most: 70)
   example scale(Small) == Scale(best: 0.035, worst: 0.0542, most: 30)
 
-fn points(scale: Scale(α.best < α.worst), error: Float(α >= 0)) -> Int(α >= 0 && α <= scale.most)
+fn points(scale: Scale(value.best < value.worst), error: Float(value >= 0)) -> Int(value >= 0 && value <= scale.most)
   desc Punkty za błąd między progami: im mniejszy, tym więcej, zaokrąglone do całych.
 
   example points(Scale(best: 0.1, worst: 0.5, most: 70), 0.3) == 35
@@ -31,7 +31,7 @@ fn points(scale: Scale(α.best < α.worst), error: Float(α >= 0)) -> Int(α >= 
 type ReadError = NoPictures(folder: String) | MissingPicture(path: String)
                | BadPicture(path: String) | WrongSize(path: String)
 
-fn read_pairs(folder: String, part: Part, files: Files) -> List<Pair>(len(α) > 0) | ReadError
+fn read_pairs(folder: String, part: Part, files: Files) -> List<Pair>(len(value) > 0) | ReadError
   desc
     Czyta wszystkie obrazy z katalogu. Obraz 007 to pliki 007_original.ppm, 007_damaged.ppm i 007_small.ppm.
     Dla Small obraz przed naprawą jest już powiększony, więc ma ten sam rozmiar co oryginał.

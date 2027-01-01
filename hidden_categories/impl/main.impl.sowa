@@ -16,7 +16,7 @@ fn describe(error: TaskError) -> String
     BadFile e => return e.path + ": " + e.reason
     NotSaved e => return "nie można zapisać " + e.path
 
-fn label_products(folder: String, files: Files) -> Float(α >= 0 && α <= 1) | TaskError
+fn label_products(folder: String, files: Files) -> Float(value >= 0 && value <= 1) | TaskError
   known = try read_table(folder + "/train_embeddings.npy", files)
   asked = try read_table(folder + "/val_embeddings.npy", files)
   if known.cols != asked.cols
@@ -36,7 +36,7 @@ fn hints_from(near: List<soai.Neighbor>, categories: List<List<String>>) -> List
 
   return near.map(one => Hint(categories: at(categories, one.row), weight: soai.exp(5 * one.similarity)))
 
-fn mean_overlap(answers: List<List<String>>, actual: List<List<String>>) -> Float(α >= 0 && α <= 1)
+fn mean_overlap(answers: List<List<String>>, actual: List<List<String>>) -> Float(value >= 0 && value <= 1)
   var total = 0.0
   var i = 0
   while i < len(actual)
@@ -58,7 +58,7 @@ fn read_categories(path: String, count: Int, files: Files) -> List<List<String>>
     return BadFile(path: path, reason: "jest " + to_string(len(out)) + " produktów, a osadzeń " + to_string(count))
   return out.map(categories => distinct(categories))
 
-fn points(score: Float(α >= 0 && α <= 1)) -> Int(α >= 0 && α <= 100)
+fn points(score: Float(value >= 0 && value <= 1)) -> Int(value >= 0 && value <= 100)
   won = (score - 0.36) / (0.46 - 0.36) * 100
   if won <= 0
     return 0

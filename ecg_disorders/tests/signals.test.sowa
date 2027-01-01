@@ -31,10 +31,10 @@ test Garb i dołek to osobne cechy
   hill.bump > hill.dip
   abs(hill.bump - hole.dip) < 0.000001
 
-fn feature_table(signals: soai.Matrix) -> soai.Matrix(α.rows == signals.rows && α.cols == 4)
+fn feature_table(signals: soai.Matrix) -> soai.Matrix(value.rows == signals.rows && value.cols == 4)
   example feature_table(soai.Table(rows: 2, cols: 3, values: [1, 1, 1, 0, 2, 0])).values == [0, 0, 0, 0, 0, 0, 0, 0]
 
-fn measured(seed: Int(α >= 0 && α < 13)) -> List<Float>
+fn measured(seed: Int(value >= 0 && value < 13)) -> List<Float>
   desc Cechy poszarpanego sygnału, zaokrąglone do 6 miejsc. Załamek R jest w próbce 40 + 8 * seed, a Q trzy próbki wcześniej.
 
   top = 40 + 8 * seed
@@ -48,7 +48,7 @@ fn jagged(i: Int, seed: Int, top: Int) -> Float
     return -1
   return ((i * i * (seed + 3) * 37 + i * 53) % 101) / 50.0
 
-fn line() -> List<Int>(len(α) == 150)
+fn line() -> List<Int>(len(value) == 150)
   desc Numery próbek od 0 do 149.
 
   var out = []

@@ -9,7 +9,7 @@ fn features(signal: Signal) -> Features
   curves = bends(smooth(signal), peak)
   return Features(trembling: trembling(signal, peak), bump: largest(curves), dip: largest(curves.map(x => -x)), drop: drop(signal, peak))
 
-fn feature_table(signals: soai.Matrix) -> soai.Matrix(α.rows == signals.rows && α.cols == 4)
+fn feature_table(signals: soai.Matrix) -> soai.Matrix(value.rows == signals.rows && value.cols == 4)
   var all = []
   var y = 0
   while y < signals.rows
@@ -70,7 +70,7 @@ fn median(values: List<Float>) -> Float
     return at(sorted, half)
   return (at(sorted, half - 1) + at(sorted, half)) / 2
 
-fn smooth(signal: Signal) -> List<Float>(len(α) == len(signal))
+fn smooth(signal: Signal) -> List<Float>(len(value) == len(signal))
   desc Średnia z 5 sąsiednich próbek. Poza końcami sygnału powtarza się skrajna próbka.
 
   example smooth([0, 0, 5, 0, 0]) == [1, 1, 1, 1, 1]

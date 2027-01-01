@@ -14,9 +14,9 @@ fn read_ppm(file: Bytes) -> Picture | PictureError
   example read_ppm(to_bytes("P6")) == NotPpm
   example read_ppm(bytes([])) == NotPpm
 
-fn to_canvas(picture: Picture) -> Canvas(α.rows == picture.height && α.cols == 3 * picture.width)
+fn to_canvas(picture: Picture) -> Canvas(value.rows == picture.height && value.cols == 3 * picture.width)
   example to_canvas(Raster(width: 1, height: 2, pixels: bytes([0, 0, 255, 255, 0, 0]))).values == [0, 0, 1, 1, 0, 0]
 
-fn to_picture(canvas: Canvas) -> Picture(3 * α.width == canvas.cols && α.height == canvas.rows)
+fn to_picture(canvas: Canvas) -> Picture(3 * value.width == canvas.cols && value.height == canvas.rows)
   example to_picture(soai.Table(rows: 1, cols: 3, values: [-0.5, 0.001, 0.002])).pixels == bytes([0, 0, 1])
   example to_picture(to_canvas(Raster(width: 1, height: 2, pixels: to_bytes("ABCxyz")))) == Raster(width: 1, height: 2, pixels: to_bytes("ABCxyz"))

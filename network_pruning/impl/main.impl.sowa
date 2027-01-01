@@ -2,8 +2,8 @@ type Examples
   inputs: soai.Matrix
   targets: soai.Matrix
 type Outcome
-  error: Float(α >= 0)
-  zeros: Float(α >= 0 && α <= 1)
+  error: Float(value >= 0)
+  zeros: Float(value >= 0 && value <= 1)
 
 fn main(terminal: Terminal, files: Files)
   match terminal.args()
@@ -60,7 +60,7 @@ fn read_table(path: String, files: Files) -> soai.Matrix | DataError
     soai.NotSupported e => return BadFile(path: path, reason: e.reason)
     _ => return BadFile(path: path, reason: "to nie jest dobry plik .npy")
 
-fn column(values: List<Float>(len(α) > 0)) -> soai.Matrix
+fn column(values: List<Float>(len(value) > 0)) -> soai.Matrix
   return soai.Table(rows: len(values), cols: 1, values: values)
 
 fn save(path: String, table: soai.Matrix, files: Files) -> FileSaved | SaveError
@@ -68,13 +68,13 @@ fn save(path: String, table: soai.Matrix, files: Files) -> FileSaved | SaveError
     FileSaved => return FileSaved
     FileError => return NotSaved(path: path)
 
-fn score(error: Float(α >= 0), zeros: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1)
+fn score(error: Float(value >= 0), zeros: Float(value >= 0 && value <= 1)) -> Float(value >= 0 && value <= 1)
   if error > 1000
     return 0
   both = (1 - error / 1000) * zeros
   return both * sqrt(both)
 
-fn points(score: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1.5)
+fn points(score: Float(value >= 0 && value <= 1)) -> Float(value >= 0 && value <= 1.5)
   won = (score - 0.085) / (0.95 - 0.085) * 1.5
   if won <= 0
     return 0
