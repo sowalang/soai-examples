@@ -26,7 +26,7 @@ Zadanie pozwala na cztery liczby opisujące sygnał i na las z najwyżej 10 drze
 - [src/signals.sowa](src/signals.sowa): cztery liczby, po których widać zaburzenie.
 - [impl/](impl/): kod.
 - [tests/](tests/): dalsze testy, także całego programu na małych plikach.
-- [sowa.toml](sowa.toml): `[libraries]` podaje adres, wersję i hash biblioteki [soai](https://github.com/sowalang/soai), z której są las losowy, zrównoważona dokładność i czytanie `.npz`. Ona też jest w Sowie, a jej źródła są w [libs/](libs/soai/).
+- [sowa.toml](sowa.toml): `[libraries]` podaje adres, wersję, commit i hash biblioteki [soai](https://github.com/sowalang/soai), z której są las losowy, zrównoważona dokładność i czytanie `.npz`. Ona też jest w Sowie, a jej źródła pobierają się same przy pierwszym uruchomieniu.
 
 ## Uruchomienie
 

@@ -28,7 +28,7 @@ Zamiast uczyć filtr krok po kroku, program układa 81 równań i rozwiązuje je
 - [src/pictures.sowa](src/pictures.sowa): obrazy PPM, kolory i powiększanie.
 - [impl/](impl/): kod.
 - [tests/](tests/): dalsze testy, także całego programu na małych obrazach z szumu.
-- [sowa.toml](sowa.toml): `[libraries]` podaje adres, wersję i hash biblioteki [soai](https://github.com/sowalang/soai), która liczy na tablicach. Ona też jest w Sowie, a jej źródła są w [libs/](libs/soai/).
+- [sowa.toml](sowa.toml): `[libraries]` podaje adres, wersję, commit i hash biblioteki [soai](https://github.com/sowalang/soai), która liczy na tablicach. Ona też jest w Sowie, a jej źródła pobierają się same przy pierwszym uruchomieniu.
 
 ## Uruchomienie
 

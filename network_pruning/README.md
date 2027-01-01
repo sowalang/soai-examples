@@ -23,7 +23,7 @@ Jak program wybiera wagi, mówi [method.md](docs/method.md).
 - [src/pruning.sowa](src/pruning.sowa): uczenie, przycinanie i dokładanie neuronów.
 - [impl/](impl/): kod.
 - [tests/](tests/): dalsze testy, także całego programu na małych danych.
-- [sowa.toml](sowa.toml): `[libraries]` podaje adres, wersję i hash biblioteki [soai](https://github.com/sowalang/soai), z której są sieć, jej uczenie i przycinanie oraz pliki `.npy`. Ona też jest w Sowie, a jej źródła są w [libs/](libs/soai/).
+- [sowa.toml](sowa.toml): `[libraries]` podaje adres, wersję, commit i hash biblioteki [soai](https://github.com/sowalang/soai), z której są sieć, jej uczenie i przycinanie oraz pliki `.npy`. Ona też jest w Sowie, a jej źródła pobierają się same przy pierwszym uruchomieniu.
 
 ## Uruchomienie
 
