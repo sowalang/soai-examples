@@ -1,6 +1,6 @@
 desc Cztery liczby, po których widać zaburzenie w jednym uderzeniu serca.
 
-type Signal = List<Float>(len(α) > 0)
+type Signal = List<Float>(len(value) > 0)
 
 type Features
   desc
@@ -17,5 +17,5 @@ fn features(signal: Signal) -> Features
 
   example features([1, 1, 1]) == Features(trembling: 0, bump: 0, dip: 0, drop: 0)
 
-fn feature_table(signals: soai.Matrix) -> soai.Matrix(α.rows == signals.rows && α.cols == 4)
+fn feature_table(signals: soai.Matrix) -> soai.Matrix(value.rows == signals.rows && value.cols == 4)
   desc {features} każdego wiersza, w kolejności pól.

@@ -62,7 +62,7 @@ fn is_blank(byte: Int) -> Bool
 fn write_ppm(picture: Picture) -> Bytes
   return to_bytes("P6\n" + to_string(picture.width) + " " + to_string(picture.height) + "\n255\n") + picture.pixels
 
-fn channel(picture: Picture, color: Color) -> soai.Matrix(α.rows == picture.height && α.cols == picture.width)
+fn channel(picture: Picture, color: Color) -> soai.Matrix(value.rows == picture.height && value.cols == picture.width)
   pixels = picture.pixels
   var values = []
   var i = offset(color)
@@ -79,7 +79,7 @@ fn offset(color: Color) -> Int
 
 // Środek nowego piksela leży ćwierć starego piksela od środka najbliższego starego.
 // Wzdłuż każdego boku bliższy piksel ma więc wagę 3/4, a dalszy 1/4.
-fn enlarge(picture: Picture) -> Picture(α.width == 2 * picture.width && α.height == 2 * picture.height)
+fn enlarge(picture: Picture) -> Picture(value.width == 2 * picture.width && value.height == 2 * picture.height)
   pixels = picture.pixels
   width = picture.width
   height = picture.height

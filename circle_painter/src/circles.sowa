@@ -1,6 +1,6 @@
 desc Obraz z półprzezroczystych kół: rysowanie i odtwarzanie kół z samego obrazu.
 
-type Share = Float(α >= 0 && α <= 1)
+type Share = Float(value >= 0 && value <= 1)
 type Circle
   desc
     Koło ma środek w kolumnie x i wierszu y, licząc od zera. Kolory są od 0 do 1.
@@ -8,19 +8,19 @@ type Circle
 
   x: Float
   y: Float
-  radius: Float(α > 0)
+  radius: Float(value > 0)
   red: Share
   green: Share
   blue: Share
   opacity: Share
 
-fn draw(circles: List<Circle>, width: Int(α > 0), height: Int(α > 0)) -> Canvas(α.rows == height && α.cols == 3 * width)
+fn draw(circles: List<Circle>, width: Int(value > 0), height: Int(value > 0)) -> Canvas(value.rows == height && value.cols == 3 * width)
   desc Maluje koła po kolei na białej kartce, więc następne zasłania poprzednie. Wzór na brzeg koła jest z zadania.
 
   example draw([], 1, 1).values == [1, 1, 1]
   example draw([Circle(x: 0, y: 0, radius: 5, red: 1, green: 0, blue: 0.5, opacity: 0.5)], 1, 1).values == [1, 0.5, 0.75]
 
-fn find_circles(target: Canvas, count: Int(α >= 0 && α <= 10)) -> List<Circle>(len(α) == count)
+fn find_circles(target: Canvas, count: Int(value >= 0 && value <= 10)) -> List<Circle>(len(value) == count)
   desc
     Szuka kół, z których {draw} zrobi obraz jak najbliższy podanemu.
     Promień jest od 5 do 17, a krycie od 0,5 do 1, jak w danych z zadania.

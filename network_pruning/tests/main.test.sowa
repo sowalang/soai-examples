@@ -51,23 +51,23 @@ test Inna długość wierszy w obu zbiorach to komunikat
   r.errors == "data/valid_data: wiersze mają inną długość niż w train_data\n"
   r.code == 1
 
-fn score(error: Float(α >= 0), zeros: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1)
+fn score(error: Float(value >= 0), zeros: Float(value >= 0 && value <= 1)) -> Float(value >= 0 && value <= 1)
   example score(1001, 1) == 0
   example score(0, 0) == 0
   example round(score(500, 0.5), 9) == 0.125
 
-fn points(score: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1.5)
+fn points(score: Float(value >= 0 && value <= 1)) -> Float(value >= 0 && value <= 1.5)
   example points(0) == 0
   example points(1) == 1.5
   example round(points(0.5175), 9) == 0.75
 
-fn save_task(files: Files, lessons: Int(α > 0), checks: Int(α > 0)) -> FileSaved | FileError
+fn save_task(files: Files, lessons: Int(value > 0), checks: Int(value > 0)) -> FileSaved | FileError
   try files.write_bytes("data/train_data/X_train.npy", soai.write_npy(inputs(lessons, 0)))
   try files.write_bytes("data/train_data/y_train.npy", soai.write_npy(targets(inputs(lessons, 0))))
   try files.write_bytes("data/valid_data/X_valid.npy", soai.write_npy(inputs(checks, 500)))
   return files.write_bytes("data/valid_data/y_valid.npy", soai.write_npy(targets(inputs(checks, 500))))
 
-fn inputs(rows: Int(α > 0), start: Int(α >= 0)) -> soai.Matrix(α.cols == 3 && α.rows == rows)
+fn inputs(rows: Int(value > 0), start: Int(value >= 0)) -> soai.Matrix(value.cols == 3 && value.rows == rows)
   desc Liczby od -1 do 1 bez widocznego wzoru. Od start zależy, które.
 
   var values = []
@@ -76,7 +76,7 @@ fn inputs(rows: Int(α > 0), start: Int(α >= 0)) -> soai.Matrix(α.cols == 3 &&
     values = values + [to_float(i * i * 37 % 101 + i * 53 % 103) / 101 - 1]
   return soai.Table(rows: rows, cols: 3, values: values)
 
-fn targets(x: soai.Matrix) -> soai.Matrix(α.rows == x.rows && α.cols == 1)
+fn targets(x: soai.Matrix) -> soai.Matrix(value.rows == x.rows && value.cols == 1)
   var values = []
   while len(values) < x.rows
     y = len(values)

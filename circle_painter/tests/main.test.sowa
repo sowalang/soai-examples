@@ -35,7 +35,7 @@ test Nazwa obrazu to nazwa pliku bez .ppm
   files.write("data/a.ppm.txt", "x") is FileSaved
   read_paintings("data", files) == [Painting(name: "a", picture: small_painting(7))]
 
-fn points(error: Float(α >= 0)) -> Int(α >= 0 && α <= 100)
+fn points(error: Float(value >= 0)) -> Int(value >= 0 && value <= 100)
   example points(0) == 100
   example points(0.015) == 50
   example points(0.03) == 0

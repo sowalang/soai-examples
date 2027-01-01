@@ -1,4 +1,4 @@
-fn draw(circles: List<Circle>, width: Int(α > 0), height: Int(α > 0)) -> Canvas(α.rows == height && α.cols == 3 * width)
+fn draw(circles: List<Circle>, width: Int(value > 0), height: Int(value > 0)) -> Canvas(value.rows == height && value.cols == 3 * width)
   // Następne koło leży na poprzednim.
   example draw([disc(0, 0, 1), disc(0, 0, 0)], 1, 1).values == [0, 0, 0]
   example draw([disc(0, 0, 0), disc(0, 0, 1)], 1, 1).values == [1, 1, 1]
@@ -8,7 +8,7 @@ fn draw(circles: List<Circle>, width: Int(α > 0), height: Int(α > 0)) -> Canva
   example draw([disc(8, 0, 0)], 4, 1).values == [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0]
   example draw([disc(0, 8, 0)], 1, 4).values == [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0]
 
-fn find_circles(target: Canvas, count: Int(α >= 0 && α <= 10)) -> List<Circle>(len(α) == count)
+fn find_circles(target: Canvas, count: Int(value >= 0 && value <= 10)) -> List<Circle>(len(value) == count)
   example find_circles(draw([], 8, 8), 0) == []
   // Na pustej kartce koła mają być białe.
   example error_after(draw([], 8, 8), 3) == 0
@@ -30,5 +30,5 @@ fn show_circles(circles: List<Circle>) -> String
 fn disc(x: Float, y: Float, gray: Share) -> Circle
   return Circle(x: x, y: y, radius: 5.5, red: gray, green: gray, blue: gray, opacity: 1)
 
-fn error_after(target: Canvas, count: Int(α >= 0 && α <= 10)) -> Float
+fn error_after(target: Canvas, count: Int(value >= 0 && value <= 10)) -> Float
   return soai.mean_square_error(draw(find_circles(target, count), target.cols / 3, target.rows), target)

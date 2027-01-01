@@ -1,6 +1,6 @@
 desc Wybór kategorii produktu na podstawie kategorii podobnych produktów.
 
-fn overlap(a: List<String>, b: List<String>) -> Float(α >= 0 && α <= 1)
+fn overlap(a: List<String>, b: List<String>) -> Float(value >= 0 && value <= 1)
   desc Część wspólna dwóch zbiorów: ile kategorii jest w obu, podzielone przez to, ile jest w którymkolwiek.
 
   example overlap(["Książki", "Poezja"], ["Książki", "Dramat"]) == 1 / 3.0
@@ -10,7 +10,7 @@ type Hint
   desc Kategorie podobnego produktu. weight mówi, jak bardzo się liczą.
 
   categories: List<String>
-  weight: Float(α >= 0)
+  weight: Float(value >= 0)
 
 fn best_guess(hints: List<Hint>) -> List<String>
   desc

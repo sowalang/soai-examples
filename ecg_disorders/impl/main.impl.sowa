@@ -22,7 +22,7 @@ fn describe(error: TaskError) -> String
     BadArray e => return e.name + ": " + e.reason
     NotSaved e => return "nie można zapisać " + e.path
 
-fn recognize(path: String, files: Files, terminal: Terminal) -> Float(α >= 0 && α <= 1) | TaskError
+fn recognize(path: String, files: Files, terminal: Terminal) -> Float(value >= 0 && value <= 1) | TaskError
   file = files.read_bytes(path) as Bytes or return NotRead(path: path)
   lessons = try read_examples(file, "train")
   checks = try read_examples(file, "validation")
@@ -67,7 +67,7 @@ fn count_right(answers: List<Int>, labels: List<Int>, label: Int) -> String
     i = i + 1
   return to_string(right) + " z " + to_string(all) + " dobrze"
 
-fn points(score: Float(α >= 0 && α <= 1)) -> Int(α >= 0 && α <= 100)
+fn points(score: Float(value >= 0 && value <= 1)) -> Int(value >= 0 && value <= 100)
   won = (score - 0.75) / (0.98 - 0.75) * 100
   if won <= 0
     return 0

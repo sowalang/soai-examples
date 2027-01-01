@@ -4,7 +4,7 @@ type Scale
   middle: Float
   size: Float
 
-fn learn_sparse(inputs: soai.Matrix, targets: soai.Matrix(α.rows == inputs.rows), steps: List<Step>(len(α) > 0), neurons: Int(α > 0)) -> soai.Network(α.hidden.cols == inputs.cols && α.hidden.rows == neurons && α.output.rows == targets.cols)
+fn learn_sparse(inputs: soai.Matrix, targets: soai.Matrix(value.rows == inputs.rows), steps: List<Step>(len(value) > 0), neurons: Int(value > 0)) -> soai.Network(value.hidden.cols == inputs.cols && value.hidden.rows == neurons && value.output.rows == targets.cols)
   scales = scales_of(targets)
   cols = targets.cols
   var small = []
@@ -21,7 +21,7 @@ fn learn_sparse(inputs: soai.Matrix, targets: soai.Matrix(α.rows == inputs.rows
   return rescale(network, scales)
 
 // Sieć uczy się liczb około dziesięć razy mniejszych od 1, bo Adam na początku zmienia każdą wagę o podobny krok.
-fn scales_of(targets: soai.Matrix) -> List<Scale>(len(α) == targets.cols)
+fn scales_of(targets: soai.Matrix) -> List<Scale>(len(value) == targets.cols)
   desc Kolumna z samych takich samych liczb ma size równe 1, żeby dało się przez nie dzielić.
 
   example scales_of(soai.Table(rows: 4, cols: 2, values: [9, 5, 3, 5, 3, 5, 1, 5])) == [Scale(middle: 4, size: 30), Scale(middle: 5, size: 1)]
@@ -69,10 +69,10 @@ fn rescale(network: soai.Network, scales: List<Scale>) -> soai.Network
     o = o + 1
   return soai.Weights(hidden: network.hidden, hidden_bias: network.hidden_bias, output: soai.Table(rows: output.rows, cols: output.cols, values: weights), output_bias: bias)
 
-fn widen(network: soai.Network, neurons: Int(α >= network.hidden.rows)) -> soai.Network(α.hidden.rows == neurons && α.hidden.cols == network.hidden.cols && α.output.rows == network.output.rows)
+fn widen(network: soai.Network, neurons: Int(value >= network.hidden.rows)) -> soai.Network(value.hidden.rows == neurons && value.hidden.cols == network.hidden.cols && value.output.rows == network.output.rows)
   return soai.Weights(hidden: grow_table(network.hidden, neurons, network.hidden.cols), hidden_bias: grow_list(network.hidden_bias, neurons), output: grow_table(network.output, network.output.rows, neurons), output_bias: network.output_bias)
 
-fn grow_table(m: soai.Matrix, rows: Int(α >= m.rows), cols: Int(α >= m.cols)) -> soai.Matrix(α.rows == rows && α.cols == cols)
+fn grow_table(m: soai.Matrix, rows: Int(value >= m.rows), cols: Int(value >= m.cols)) -> soai.Matrix(value.rows == rows && value.cols == cols)
   desc Dokłada zera z prawej i na dole.
 
   example grow_table(soai.Table(rows: 1, cols: 2, values: [1, 2]), 2, 3).values == [1, 2, 0, 0, 0, 0]
@@ -94,6 +94,6 @@ fn grow_list(values: List<Float>, count: Int) -> List<Float>
     out = out + [0.0]
   return out
 
-fn zero_share(network: soai.Network) -> Float(α >= 0 && α <= 1)
+fn zero_share(network: soai.Network) -> Float(value >= 0 && value <= 1)
   all = network.hidden.values + network.hidden_bias + network.output.values + network.output_bias
   return to_float(len(all.filter(weight => weight == 0))) / len(all)

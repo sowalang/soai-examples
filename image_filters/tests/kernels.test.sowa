@@ -25,7 +25,7 @@ test Filtr nie sięga poza brzeg, tylko powtarza piksel z brzegu
 fn show_kernel(kernel: Kernel) -> String
   example show_kernel(soai.Table(rows: 3, cols: 3, values: [1, 2, 3, 4, 5, 6, 7, 8, -0.5])) == "1 2 3\n4 5 6\n7 8 -0.5\n"
 
-fn noise(width: Int(α > 0), height: Int(α > 0), seed: Int(α >= 0)) -> Picture(α.width == width && α.height == height)
+fn noise(width: Int(value > 0), height: Int(value > 0), seed: Int(value >= 0)) -> Picture(value.width == width && value.height == height)
   desc Obraz, w którym sąsiednie piksele nie mają ze sobą nic wspólnego. Dla tego samego seed zawsze ten sam.
 
   var pixels = bytes([])
@@ -35,7 +35,7 @@ fn noise(width: Int(α > 0), height: Int(α > 0), seed: Int(α >= 0)) -> Picture
     pixels = pixels + bytes([x / 1000 % 256])
   return Raster(width: width, height: height, pixels: pixels)
 
-fn shifted(picture: Picture) -> Picture(α.width == picture.width && α.height == picture.height)
+fn shifted(picture: Picture) -> Picture(value.width == picture.width && value.height == picture.height)
   desc Obraz przesunięty o jeden piksel w prawo. Ostatnia kolumna przepada, a pierwsza jest powtórzona.
 
   right = soai.Table(rows: 3, cols: 3, values: [0, 0, 0, 1, 0, 0, 0, 0, 0])

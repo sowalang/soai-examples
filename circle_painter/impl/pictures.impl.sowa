@@ -62,7 +62,7 @@ fn is_blank(byte: Int) -> Bool
 fn write_ppm(picture: Picture) -> Bytes
   return to_bytes("P6\n" + to_string(picture.width) + " " + to_string(picture.height) + "\n255\n") + picture.pixels
 
-fn to_canvas(picture: Picture) -> Canvas(α.rows == picture.height && α.cols == 3 * picture.width)
+fn to_canvas(picture: Picture) -> Canvas(value.rows == picture.height && value.cols == 3 * picture.width)
   pixels = picture.pixels
   count = len(pixels)
   var values = []
@@ -72,7 +72,7 @@ fn to_canvas(picture: Picture) -> Canvas(α.rows == picture.height && α.cols ==
     i = i + 1
   return soai.Table(rows: picture.height, cols: 3 * picture.width, values: values)
 
-fn to_picture(canvas: Canvas) -> Picture(3 * α.width == canvas.cols && α.height == canvas.rows)
+fn to_picture(canvas: Canvas) -> Picture(3 * value.width == canvas.cols && value.height == canvas.rows)
   values = canvas.values
   count = len(values)
   var pixels = bytes([])

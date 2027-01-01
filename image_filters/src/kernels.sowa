@@ -1,8 +1,8 @@
 desc Szukanie filtra, który najlepiej naprawia obrazy, i jego ocena.
 
-type KernelSize = Int(α >= 1 && α <= 9 && α % 2 == 1)
+type KernelSize = Int(value >= 1 && value <= 9 && value % 2 == 1)
   desc Bok filtra. Jest nieparzysty, więc filtr ma środek. Zadanie pozwala na najwyżej 10.
-type Kernel = soai.Matrix(α.rows == α.cols && α.rows is KernelSize)
+type Kernel = soai.Matrix(value.rows == value.cols && value.rows is KernelSize)
   desc
     Filtr: waga dla piksela i dla każdego z jego sąsiadów. Nowy piksel to suma starych pomnożonych przez wagi.
     Ten sam filtr działa na wszystkie trzy kolory. Za brzegiem obrazu powtarza się najbliższy piksel.
@@ -12,9 +12,9 @@ type Versions
 
   before: Picture
   after: Picture
-type Pair = Versions(α.before.width == α.after.width && α.before.height == α.after.height)
+type Pair = Versions(value.before.width == value.after.width && value.before.height == value.after.height)
 
-fn fit_kernel(pairs: List<Pair>(len(α) > 0), size: KernelSize, threads: Threads) -> Kernel(α.rows == size) | soai.SolveError
+fn fit_kernel(pairs: List<Pair>(len(value) > 0), size: KernelSize, threads: Threads) -> Kernel(value.rows == size) | soai.SolveError
   desc Filtr o najmniejszym średnim kwadracie błędu na podanych obrazach. Nie ma lepszego filtra tej wielkości.
   why method.md
 
@@ -23,12 +23,12 @@ fn fit_kernel(pairs: List<Pair>(len(α) > 0), size: KernelSize, threads: Threads
     light = Raster(width: 1, height: 1, pixels: bytes([20, 40, 60]))
     fit_kernel([Versions(before: dark, after: light)], 1, threads) == soai.Table(rows: 1, cols: 1, values: [2])
 
-fn apply_kernel(picture: Picture, kernel: Kernel) -> Picture(α.width == picture.width && α.height == picture.height)
+fn apply_kernel(picture: Picture, kernel: Kernel) -> Picture(value.width == picture.width && value.height == picture.height)
   desc Obraz po nałożeniu filtra, do obejrzenia. Jasność jest zaokrąglona i przycięta do 0–255.
 
   example apply_kernel(Raster(width: 1, height: 1, pixels: bytes([10, 20, 200])), soai.Table(rows: 1, cols: 1, values: [1.52])).pixels == bytes([15, 30, 255])
 
-fn average_error(pairs: List<Pair>(len(α) > 0), kernel: Kernel, threads: Threads) -> Float(α >= 0)
+fn average_error(pairs: List<Pair>(len(value) > 0), kernel: Kernel, threads: Threads) -> Float(value >= 0)
   desc
     Średni kwadrat błędu po nałożeniu filtra, gdy jasność jest w skali od 0 do 1, jak w zadaniu.
     Najpierw średnia dla każdego obrazu, potem średnia z obrazów. Wynik filtra nie jest tu zaokrąglany.

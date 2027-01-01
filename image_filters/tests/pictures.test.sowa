@@ -17,10 +17,10 @@ fn read_ppm(file: Bytes) -> Picture | PictureError
 fn write_ppm(picture: Picture) -> Bytes
   example read_ppm(write_ppm(noise(3, 2, 1))) == noise(3, 2, 1)
 
-fn channel(picture: Picture, color: Color) -> soai.Matrix(α.rows == picture.height && α.cols == picture.width)
+fn channel(picture: Picture, color: Color) -> soai.Matrix(value.rows == picture.height && value.cols == picture.width)
   example channel(Raster(width: 1, height: 2, pixels: bytes([10, 20, 30, 40, 50, 60])), Red).values == [10, 40]
   example channel(Raster(width: 1, height: 2, pixels: bytes([10, 20, 30, 40, 50, 60])), Blue).values == [30, 60]
 
-fn enlarge(picture: Picture) -> Picture(α.width == 2 * picture.width && α.height == 2 * picture.height)
+fn enlarge(picture: Picture) -> Picture(value.width == 2 * picture.width && value.height == 2 * picture.height)
   example enlarge(Raster(width: 1, height: 1, pixels: bytes([1, 2, 3]))).pixels == bytes([1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3])
   example channel(enlarge(Raster(width: 2, height: 2, pixels: bytes([0, 0, 0, 160, 0, 0, 80, 0, 0, 240, 0, 0]))), Red).values == [0, 40, 120, 160, 20, 60, 140, 180, 60, 100, 180, 220, 80, 120, 200, 240]

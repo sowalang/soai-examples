@@ -51,7 +51,7 @@ test Klasa, której nie ma w zadaniu, to komunikat
   r.errors == "y_train: klasa to liczba całkowita od 0 do 4\n"
   r.code == 1
 
-fn points(score: Float(α >= 0 && α <= 1)) -> Int(α >= 0 && α <= 100)
+fn points(score: Float(value >= 0 && value <= 1)) -> Int(value >= 0 && value <= 100)
   example points(0) == 0
   example points(1) == 100
   example points(0.977) == 99
@@ -61,7 +61,7 @@ fn class_name(label: Int) -> String
   example class_name(5) == "klasa 5"
   example class_name(-1) == "klasa -1"
 
-fn beats(count: Int(α > 0)) -> soai.Matrix
+fn beats(count: Int(value > 0)) -> soai.Matrix
   desc Uderzenia serca po 150 próbek. Co drugie ma po załamku R głęboki dołek.
 
   var values = []
@@ -74,10 +74,10 @@ fn beats(count: Int(α > 0)) -> soai.Matrix
     y = y + 1
   return soai.Table(rows: count, cols: 150, values: values)
 
-fn bell(x: Int, width: Float(α > 0)) -> Float
+fn bell(x: Int, width: Float(value > 0)) -> Float
   return soai.exp(-(x * x) / (2 * width * width))
 
-fn labels(count: Int(α > 0)) -> soai.Matrix
+fn labels(count: Int(value > 0)) -> soai.Matrix
   desc Klasy do beats: na zmianę 0, czyli zdrowe serce, i 3, czyli skurcz komór.
 
   var values = []

@@ -1,4 +1,4 @@
-fn overlap(a: List<String>, b: List<String>) -> Float(α >= 0 && α <= 1)
+fn overlap(a: List<String>, b: List<String>) -> Float(value >= 0 && value <= 1)
   example overlap(["A"], []) == 0
   // Powtórzenia i kolejność nie mają znaczenia.
   example overlap(["A", "B", "A"], ["B", "A"]) == 1
@@ -20,7 +20,7 @@ test Żaden inny początek listy kategorii nie jest lepszy
   chosen >= average(["A", "B", "C", "D"], hints)
   chosen >= average(["A", "B", "C", "D", "E", "F"], hints)
 
-fn hint(names: String, weight: Float(α >= 0)) -> Hint
+fn hint(names: String, weight: Float(value >= 0)) -> Hint
   desc Kategorie są w names oddzielone spacjami.
 
   return Hint(categories: split(names, " ").filter(name => name != ""), weight: weight)
