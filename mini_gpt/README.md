@@ -71,7 +71,7 @@ sowa check mini_gpt
 sowa test --release mini_gpt
 ```
 
-Jeden z testów uczy model przez 40 kroków, dlatego bez `--release` testy trwają kilka minut.
+Jeden z testów uczy model przez 20 kroków, dlatego bez `--release` testy trwają kilka minut.
 
 ## Licencja
 

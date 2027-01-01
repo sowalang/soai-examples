@@ -5,19 +5,27 @@ fn model_size(characters: Int(value > 0), length: Int(value > 0)) -> soai.TextSh
 // Cały program na tekście, w którym po „a” zawsze stoi „b”, a po „b” znów „a”. Nowe wiersze z Windows są pomijane.
 test Uczy się, zapisuje model i pisze dalszy ciąg
   files.write("text.txt", repeated("ab", 100) + "\r\r" + repeated("ab", 100)) is FileSaved
-  learned = run_main(args: ["train", "text.txt", "40"])
+  learned = run_main(args: ["train", "text.txt", "20"])
   learned.errors == ""
   learned.code == 0
   lines = split(learned.output, "\n")
   len(lines) == 4
   starts_with(at(lines, 0), "Krok 0: błąd 0.6")
-  starts_with(at(lines, 1), "Krok 40: błąd 0.0")
+  starts_with(at(lines, 1), "Krok 20: błąd 0.0")
   at(lines, 2) == "Model jest w results/model.json."
   written = run_main(args: ["write", "ba"])
   written.errors == ""
   written.code == 0
   starts_with(written.output, "Temperatura 0.5:\n" + repeated("ba", 151) + "\n\nTemperatura 1:\nba")
   len(split(written.output, "Temperatura")) == 4
+
+// Te same dane dają zawsze ten sam model, więc dokładny wynik zauważy każdą zmianę w przebiegu nauki.
+test Jeden krok na trzech wierszach „Pana Tadeusza”
+  poem = "Litwo! Ojczyzno moja! ty jesteś jak zdrowie;\nIle cię trzeba cenić, ten tylko się dowie,\nKto cię stracił. Dziś piękność twą w całej ozdobie\n"
+  files.write("text.txt", poem) is FileSaved
+  lines = split(run_main(args: ["train", "text.txt", "1"]).output, "\n")
+  at(lines, 0) == "Krok 0: błąd 3.628, na nowym tekście 3.677"
+  at(lines, 1) == "Krok 1: błąd 3.552, na nowym tekście 3.527"
 
 test Bez dobrych argumentów program mówi, jak go uruchomić
   usage = "użycie: sowa run --release mini_gpt -- train PLIK KROKI albo write TEKST\n"
