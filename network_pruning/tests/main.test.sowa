@@ -1,0 +1,90 @@
+// Cały program na małym zadaniu: jedna liczba do zgadnięcia, która zależy od dwóch z trzech wejść.
+test Uczy sieć, zapisuje wagi i podaje wynik
+  save_task(files, 200, 50) is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == ""
+  r.code == 0
+  starts_with(r.output, "Błąd średniokwadratowy: 0.")
+  // Z 5121 wag niezerowych może być najwyżej 81, czyli cała sieć z 16 neuronami.
+  contains(r.output, "\nZera wśród wag: 98.42%\nWynik: 0.97")
+  contains(r.output, ", 1.5 na 1.5 punktu. Wagi są w results/.\n")
+  size(files, "results/hidden.npy") == [1024, 3]
+  size(files, "results/hidden_bias.npy") == [1024, 1]
+  size(files, "results/output.npy") == [1, 1024]
+  size(files, "results/output_bias.npy") == [1, 1]
+
+test Zapisane wagi zgadują nowe przykłady
+  save_task(files, 200, 50) is FileSaved
+  r = run_main(args: ["data"])
+  r.code == 0
+  network = soai.Weights(hidden: table(files, "results/hidden.npy"), hidden_bias: table(files, "results/hidden_bias.npy").values, output: table(files, "results/output.npy"), output_bias: table(files, "results/output_bias.npy").values)
+  soai.mean_square_error(soai.predict(network, inputs(30, 1000)), targets(inputs(30, 1000))) < 1
+
+test Bez argumentu program mówi, jak go uruchomić
+  r = run_main(args: [])
+  r.output == ""
+  r.errors == "użycie: sowa run --release network_pruning -- KATALOG\n"
+  r.code == 1
+
+test Brak pliku to komunikat z jego nazwą
+  r = run_main(args: ["data"])
+  r.errors == "nie można przeczytać data/train_data/X_train.npy\n"
+  r.code == 1
+
+test Zły plik to komunikat
+  files.write("data/train_data/X_train.npy", "liczby") is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/train_data/X_train.npy: to nie jest dobry plik .npy\n"
+  r.code == 1
+
+test Inna liczba wierszy to komunikat
+  files.write_bytes("data/train_data/X_train.npy", soai.write_npy(inputs(5, 0))) is FileSaved
+  files.write_bytes("data/train_data/y_train.npy", soai.write_npy(targets(inputs(4, 0)))) is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/train_data/y_train.npy: ma inną liczbę wierszy niż X_train.npy\n"
+  r.code == 1
+
+test Inna długość wierszy w obu zbiorach to komunikat
+  save_task(files, 5, 5) is FileSaved
+  files.write_bytes("data/valid_data/X_valid.npy", soai.write_npy(targets(inputs(5, 0)))) is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/valid_data: wiersze mają inną długość niż w train_data\n"
+  r.code == 1
+
+fn score(error: Float(α >= 0), zeros: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1)
+  example score(1001, 1) == 0
+  example score(0, 0) == 0
+  example round(score(500, 0.5), 9) == 0.125
+
+fn points(score: Float(α >= 0 && α <= 1)) -> Float(α >= 0 && α <= 1.5)
+  example points(0) == 0
+  example points(1) == 1.5
+  example round(points(0.5175), 9) == 0.75
+
+fn save_task(files: Files, lessons: Int(α > 0), checks: Int(α > 0)) -> FileSaved | FileError
+  try files.write_bytes("data/train_data/X_train.npy", soai.write_npy(inputs(lessons, 0)))
+  try files.write_bytes("data/train_data/y_train.npy", soai.write_npy(targets(inputs(lessons, 0))))
+  try files.write_bytes("data/valid_data/X_valid.npy", soai.write_npy(inputs(checks, 500)))
+  return files.write_bytes("data/valid_data/y_valid.npy", soai.write_npy(targets(inputs(checks, 500))))
+
+fn inputs(rows: Int(α > 0), start: Int(α >= 0)) -> soai.Matrix(α.cols == 3 && α.rows == rows)
+  desc Liczby od -1 do 1 bez widocznego wzoru. Od start zależy, które.
+
+  var values = []
+  while len(values) < rows * 3
+    i = len(values) + start * 3
+    values = values + [to_float(i * i * 37 % 101 + i * 53 % 103) / 101 - 1]
+  return soai.Table(rows: rows, cols: 3, values: values)
+
+fn targets(x: soai.Matrix) -> soai.Matrix(α.rows == x.rows && α.cols == 1)
+  var values = []
+  while len(values) < x.rows
+    y = len(values)
+    values = values + [10 * at(x.values, y * x.cols) - 5 * at(x.values, y * x.cols + 2) + 3]
+  return soai.Table(rows: x.rows, cols: 1, values: values)
+
+fn table(files: Files, path: String) -> soai.Matrix
+  return soai.read_npy(files.read_bytes(path) as Bytes or bytes([])) as soai.Matrix or soai.Table(rows: 1, cols: 1, values: [0])
+
+fn size(files: Files, path: String) -> List<Int>
+  return [table(files, path).rows, table(files, path).cols]

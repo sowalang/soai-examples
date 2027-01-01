@@ -1,0 +1,64 @@
+// Cały program na czterech znanych produktach i dwóch, którym brakuje kategorii.
+test Dopisuje kategorie podobnych produktów i zapisuje je w pliku
+  save_shop(files, [3, 0, 0, 2], "[[\"Książki\", \"Poezja\"], [\"Ogród\", \"Róże\"]]") is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == ""
+  r.code == 0
+  r.output == "Średnia część wspólna: 1, 100 na 100 punktów. Odpowiedzi są w results/answers.json.\n"
+  files.read("results/answers.json") == "[[\"Książki\",\"Poezja\"],[\"Ogród\",\"Róże\"]]"
+
+test Zła odpowiedź obniża wynik
+  save_shop(files, [3, 0, 0, 2], "[[\"Książki\", \"Dramat\"], [\"Kuchnia\"]]") is FileSaved
+  r = run_main(args: ["data"])
+  r.output == "Średnia część wspólna: 0.1667, 0 na 100 punktów. Odpowiedzi są w results/answers.json.\n"
+
+test Bez argumentu program mówi, jak go uruchomić
+  r = run_main(args: [])
+  r.output == ""
+  r.errors == "użycie: sowa run --release hidden_categories -- KATALOG\n"
+  r.code == 1
+
+test Brak pliku to komunikat z jego nazwą
+  r = run_main(args: ["data"])
+  r.errors == "nie można przeczytać data/train_embeddings.npy\n"
+  r.code == 1
+
+test Zły plik z osadzeniami to komunikat
+  files.write("data/train_embeddings.npy", "osadzenia") is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/train_embeddings.npy: to nie jest dobry plik .npy\n"
+  r.code == 1
+
+test Inna liczba kategorii niż osadzeń to komunikat
+  save_shop(files, [3, 0, 0, 2], "[[\"Książki\"]]") is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/val_categories.json: jest 1 produktów, a osadzeń 2\n"
+  r.code == 1
+
+test Kategorie w innej postaci to komunikat
+  save_shop(files, [3, 0, 0, 2], "{\"Książki\": 1}") is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/val_categories.json: to nie jest lista list z nazwami\n"
+  r.code == 1
+
+test Inna długość osadzeń to komunikat
+  save_shop(files, [3, 0, 0, 2, 1, 1], "[[\"Książki\"], [\"Ogród\"]]") is FileSaved
+  r = run_main(args: ["data"])
+  r.errors == "data/val_embeddings.npy: osadzenia mają inną długość niż w train_embeddings.npy\n"
+  r.code == 1
+
+fn points(score: Float(α >= 0 && α <= 1)) -> Int(α >= 0 && α <= 100)
+  example points(0) == 0
+  example points(1) == 100
+  example points(0.4154) == 55
+
+fn save_shop(files: Files, asked: List<Float>(len(α) > 0), answers: String) -> FileSaved | FileError
+  desc Książki leżą w kierunku pierwszej liczby, a ogród w kierunku drugiej. asked to osadzenia dwóch nowych produktów.
+
+  known = soai.Table(rows: 4, cols: 2, values: [1, 0.1, 2, 0, 0, 1, 0.1, 3])
+  try files.write_bytes("data/train_embeddings.npy", soai.write_npy(known))
+  try files.write("data/train_categories.json", "[[\"Książki\", \"Poezja\"], [\"Książki\", \"Poezja\"], [\"Ogród\", \"Róże\"], [\"Ogród\", \"Róże\"]]")
+  cols = len(asked) / 2
+  if cols > 0 && cols * 2 == len(asked)
+    try files.write_bytes("data/val_embeddings.npy", soai.write_npy(soai.Table(rows: 2, cols: cols, values: asked)))
+  return files.write("data/val_categories.json", answers)

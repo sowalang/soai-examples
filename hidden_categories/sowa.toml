@@ -1,0 +1,14 @@
+# Brakujące kategorie produktów: zadanie z Olimpiady AI rozwiązane w samej Sowie.
+[project]
+name = "hidden_categories"
+
+# files widzi tylko katalog projektu: dane do przeczytania i results/ na odpowiedzi.
+[resources]
+files = { type = "Files", dir = "." }
+
+# W testach każdy przykład dostaje pusty katalog w pamięci.
+[resources.test]
+files = { type = "Files", dir = "memory" }
+
+[libraries]
+soai = { git = "https://github.com/sowalang/soai", version = "0.2.0", hash = "sha384-d654fedda0d95a34571ca57fee6ad245742e9dcfd7a1f2e6ece90477acb3f3ed72b44e3944000bff3ed54aec5903f11a" }

@@ -1,0 +1,128 @@
+type Peak
+  desc Miejsce załamka R i najniższego punktu przed nim, czyli załamka Q.
+
+  low: Int
+  top: Int
+
+fn features(signal: Signal) -> Features
+  peak = find_peak(signal)
+  curves = bends(smooth(signal), peak)
+  return Features(trembling: trembling(signal, peak), bump: largest(curves), dip: largest(curves.map(x => -x)), drop: drop(signal, peak))
+
+fn feature_table(signals: soai.Matrix) -> soai.Matrix(α.rows == signals.rows && α.cols == 4)
+  var all = []
+  var y = 0
+  while y < signals.rows
+    all = all + [features(soai.row(signals, y))]
+    y = y + 1
+  var out = []
+  for one in all
+    out = out + [one.trembling, one.bump, one.dip, one.drop]
+  return soai.Table(rows: signals.rows, cols: 4, values: out)
+
+fn find_peak(signal: Signal) -> Peak
+  example find_peak([0, -1, 5, -3]) == Peak(low: 1, top: 2)
+
+  top = highest(signal, len(signal))
+  return Peak(low: highest(signal.map(x => -x), top), top: top)
+
+fn highest(values: List<Float>, end: Int) -> Int
+  desc Numer pierwszej największej liczby przed end, a gdy end to 0, też 0.
+
+  example highest([5, 1, 5, 9], 3) == 0
+
+  var best = 0
+  var i = 1
+  while i < end
+    if at(values, i) > at(values, best)
+      best = i
+    i = i + 1
+  return best
+
+fn largest(values: List<Float>) -> Float
+  desc Największa liczba, a dla pustej listy 0.
+
+  if len(values) == 0
+    return 0
+  return at(values, highest(values, len(values)))
+
+fn trembling(signal: Signal, peak: Peak) -> Float
+  desc Mediana zmian nachylenia co 4 próbki. Powolne fale prawie jej nie zmieniają, a szybkie drżenie tak.
+
+  var changes = []
+  var i = 0
+  while i + 8 < len(signal)
+    if i + 8 < peak.low - 6 || i > peak.top + 12
+      changes = changes + [abs(at(signal, i) - 2 * at(signal, i + 4) + at(signal, i + 8))]
+    i = i + 1
+  return median(changes)
+
+fn median(values: List<Float>) -> Float
+  example median([5, 1, 2]) == 2
+  example median([5, 1, 2, 3]) == 2.5
+  example median([]) == 0
+
+  if len(values) == 0
+    return 0
+  sorted = sort_by(values, x => x)
+  half = len(values) / 2
+  if len(values) % 2 == 1
+    return at(sorted, half)
+  return (at(sorted, half - 1) + at(sorted, half)) / 2
+
+fn smooth(signal: Signal) -> List<Float>(len(α) == len(signal))
+  desc Średnia z 5 sąsiednich próbek. Poza końcami sygnału powtarza się skrajna próbka.
+
+  example smooth([0, 0, 5, 0, 0]) == [1, 1, 1, 1, 1]
+  example smooth([10, 0, 0, 0]) == [6, 4, 2, 0]
+
+  last = len(signal) - 1
+  var out = []
+  var i = 0
+  while i < len(signal)
+    var total = 0.0
+    var near = i - 2
+    while near <= i + 2
+      var place = near
+      if place < 0
+        place = 0
+      if place > last
+        place = last
+      total = total + at(signal, place)
+      near = near + 1
+    out = out + [total / 5]
+    i = i + 1
+  return out
+
+fn bends(line: List<Float>, peak: Peak) -> List<Float>
+  desc O ile każda próbka wystaje ponad środek odcinka między próbkami 12 miejsc przed nią i 12 za nią.
+
+  // Ze 100 próbek zostają te, których odcinek omija załamek R: od 12 do 31 i od 75 do 87.
+  example len(bends(flat(100), Peak(low: 50, top: 53))) == 33
+  example len(bends(flat(100), Peak(low: 0, top: 53))) == 13
+
+  var out = []
+  var i = 12
+  while i + 12 < len(line)
+    if i + 12 < peak.low - 6 || i - 12 > peak.top + 9
+      out = out + [at(line, i) - (at(line, i - 12) + at(line, i + 12)) / 2]
+    i = i + 1
+  return out
+
+fn flat(count: Int) -> List<Float>
+  desc Tylko do testów.
+
+  var out = []
+  while len(out) < count
+    out = out + [1.0]
+  return out
+
+fn drop(signal: Signal, peak: Peak) -> Float
+  desc Największa różnica między średnią z 3 próbek i średnią z 3 następnych.
+
+  var drops = []
+  var i = peak.top + 12
+  while i + 3 < len(signal)
+    drops = drops + [(at(signal, i - 3) + at(signal, i - 2) + at(signal, i - 1) - at(signal, i) - at(signal, i + 1) - at(signal, i + 2)) / 3]
+    i = i + 1
+  return largest(drops)

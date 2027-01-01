@@ -1,0 +1,40 @@
+fn zero_share(network: soai.Network) -> Float(α >= 0 && α <= 1)
+  example zero_share(tiny()) == 0
+
+fn widen(network: soai.Network, neurons: Int(α >= network.hidden.rows)) -> soai.Network(α.hidden.rows == neurons && α.hidden.cols == network.hidden.cols && α.output.rows == network.output.rows)
+  example widen(tiny(), 2) == tiny()
+  example soai.predict(widen(tiny(), 9), questions()) == soai.predict(tiny(), questions())
+  // 4 neurony, 2 wejścia i 1 wyjście to 17 wag, a niezerowych jest dalej 9.
+  example round(zero_share(widen(tiny(), 4)) * 17, 6) == 8
+
+test Sieć zostaje przy podanej liczbie wag i dalej dobrze zgaduje
+  learned = learn_sparse(questions(), answers(100, 300), [Step(weights: 100, epochs: 100, rate: 0.05), Step(weights: 6, epochs: 100, rate: 0.05)], 3)
+  // 3 neurony, 2 wejścia i 1 wyjście to 13 wag.
+  round(zero_share(learned) * 13, 6) >= 7
+  soai.mean_square_error(soai.predict(learned, questions()), answers(100, 300)) < 1
+
+test Kolumna z samych takich samych liczb niczego nie psuje
+  learned = learn_sparse(questions(), answers(7, 7), [Step(weights: 100, epochs: 100, rate: 0.05)], 2)
+  soai.mean_square_error(soai.predict(learned, questions()), answers(7, 7)) < 0.01
+
+fn questions() -> soai.Matrix(α.rows == 256 && α.cols == 2)
+  desc Pary zer i jedynek: 0 0, 0 1, 1 0, 1 1 i od nowa.
+
+  var values = []
+  while len(values) < 512
+    y = len(values) / 2
+    values = values + [to_float(y / 2 % 2), to_float(y % 2)]
+  return soai.Table(rows: 256, cols: 2, values: values)
+
+fn answers(low: Float, high: Float) -> soai.Matrix(α.rows == 256 && α.cols == 1)
+  desc Dla par z {questions}: low, gdy pierwsza liczba to 0, a high, gdy 1.
+
+  var values = []
+  while len(values) < 256
+    values = values + [low + (high - low) * (len(values) / 2 % 2)]
+  return soai.Table(rows: 256, cols: 1, values: values)
+
+fn tiny() -> soai.Network(α.hidden.rows == 2 && α.hidden.cols == 2)
+  desc Sieć z dwoma neuronami, w której żadna waga nie jest zerem.
+
+  return soai.Weights(hidden: soai.Table(rows: 2, cols: 2, values: [1, -2, 0.5, 3]), hidden_bias: [0.1, -0.2], output: soai.Table(rows: 1, cols: 2, values: [4, -5]), output_bias: [6])

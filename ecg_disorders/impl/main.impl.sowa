@@ -1,0 +1,82 @@
+type Examples
+  desc Sygnały w wierszach i klasa każdego z nich.
+
+  signals: soai.Matrix
+  labels: List<Int>
+
+fn main(terminal: Terminal, files: Files)
+  match terminal.args()
+    [path] =>
+      match recognize(path, files, terminal)
+        Float score => terminal.write("Zrównoważona dokładność: " + to_string(round(score, 4)) + ", " + to_string(points(score)) + " na 100 punktów. Odpowiedzi są w results/answers.txt.\n")
+        TaskError e => fail(describe(e), terminal)
+    _ => fail("użycie: sowa run --release ecg_disorders -- PLIK.npz", terminal)
+
+fn fail(message: String, terminal: Terminal)
+  terminal.write_error(message + "\n")
+  terminal.exit(1)
+
+fn describe(error: TaskError) -> String
+  match error
+    NotRead e => return "nie można przeczytać " + e.path
+    BadArray e => return e.name + ": " + e.reason
+    NotSaved e => return "nie można zapisać " + e.path
+
+fn recognize(path: String, files: Files, terminal: Terminal) -> Float(α >= 0 && α <= 1) | TaskError
+  file = files.read_bytes(path) as Bytes or return NotRead(path: path)
+  lessons = try read_examples(file, "train")
+  checks = try read_examples(file, "validation")
+  // Ustawienia z zadania: najwyżej 10 drzew, a w każdym najwyżej 10 pytań po drodze.
+  plan = soai.ForestPlan(trees: 10, depth: 10, min_rows: 2, seed: 1)
+  forest = soai.grow_forest(feature_table(lessons.signals), lessons.labels, plan)
+  answers = soai.vote(forest, feature_table(checks.signals))
+  for label in sort_by(distinct(checks.labels), x => x)
+    terminal.write(class_name(label) + ": " + count_right(answers, checks.labels, label) + "\n")
+  lines = answers.map(answer => to_string(answer) + "\n")
+  match files.write("results/answers.txt", join(lines, ""))
+    FileSaved => return soai.balanced_accuracy(answers, checks.labels)
+    FileError => return NotSaved(path: "results/answers.txt")
+
+fn read_examples(file: Bytes, part: String) -> Examples | DataError
+  signals = try read_array(file, "X_" + part)
+  labels = try read_array(file, "y_" + part)
+  if labels.cols != 1 || labels.rows != signals.rows
+    return BadArray(name: "y_" + part, reason: "nie ma w niej jednej klasy na każdy sygnał")
+  if len(labels.values.filter(x => x < 0 || x > 4 || floor(x) != x)) > 0
+    return BadArray(name: "y_" + part, reason: "klasa to liczba całkowita od 0 do 4")
+  return Examples(signals: signals, labels: labels.values.map(x => floor(x)))
+
+fn read_array(file: Bytes, name: String) -> soai.Matrix | DataError
+  match soai.read_npz(file, name)
+    soai.Matrix m => return m
+    soai.NotNumpy => return BadArray(name: name, reason: "to nie jest dobry plik .npz")
+    soai.NoArray => return BadArray(name: name, reason: "nie ma takiej tablicy")
+    soai.NotSupported e => return BadArray(name: name, reason: e.reason)
+
+fn count_right(answers: List<Int>, labels: List<Int>, label: Int) -> String
+  example count_right([1, 1, 2], [1, 2, 2], 2) == "1 z 2 dobrze"
+
+  var all = 0
+  var right = 0
+  var i = 0
+  while i < len(labels)
+    if at(labels, i) == label
+      all = all + 1
+      if at(answers, i) == label
+        right = right + 1
+    i = i + 1
+  return to_string(right) + " z " + to_string(all) + " dobrze"
+
+fn points(score: Float(α >= 0 && α <= 1)) -> Int(α >= 0 && α <= 100)
+  won = (score - 0.75) / (0.98 - 0.75) * 100
+  if won <= 0
+    return 0
+  if won >= 100
+    return 100
+  return floor(won + 0.5)
+
+fn class_name(label: Int) -> String
+  names = ["zdrowe serce", "migotanie przedsionków (afib)", "przedwczesne pobudzenie przedsionków (pac)", "przedwczesny skurcz komór (pvc)", "uniesienie odcinka ST (st_elevation)"]
+  if label < 0 || label >= len(names)
+    return "klasa " + to_string(label)
+  return at(names, label)

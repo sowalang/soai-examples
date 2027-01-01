@@ -1,0 +1,42 @@
+fn overlap(a: List<String>, b: List<String>) -> Float(α >= 0 && α <= 1)
+  left = distinct(a)
+  right = distinct(b)
+  all = len(distinct(left + right))
+  if all == 0
+    return 1
+  return to_float(len(left) + len(right) - all) / all
+
+fn best_guess(hints: List<Hint>) -> List<String>
+  order = by_weight(hints)
+  var found = hints.map(_ => 0)
+  var best = 0
+  var best_score = 0.0
+  var size = 0
+  while size < len(order) && size < 12
+    category = at(order, size)
+    size = size + 1
+    var score = 0.0
+    var i = 0
+    while i < len(hints)
+      hint = at(hints, i)
+      if contains(hint.categories, category)
+        found = replace_at(found, i, at(found, i) + 1)
+      score = score + hint.weight * at(found, i) / (size + len(hint.categories) - at(found, i))
+      i = i + 1
+    if score > best_score
+      best = size
+      best_score = score
+  var out = []
+  for category in order
+    if len(out) < best
+      out = out + [category]
+  return out
+
+fn by_weight(hints: List<Hint>) -> List<String>
+  desc Wszystkie kategorie z podpowiedzi, od tej o największej sumie wag.
+
+  var weights = empty_map()
+  for hint in hints
+    for category in hint.categories
+      weights = put(weights, category, (get(weights, category) as Float or 0) + hint.weight)
+  return sort_by(keys(weights), category => -(get(weights, category) as Float or 0))
