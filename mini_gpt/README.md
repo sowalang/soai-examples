@@ -30,12 +30,48 @@ Im mniejszy błąd, tym lepiej model zgaduje następny znak. `write` pisze trzy 
 
 Całego „Pana Tadeusza” nie ma w repozytorium. Zapisz [tekst z Wolnych Lektur](https://wolnelektury.pl/media/book/txt/pan-tadeusz.txt) jako `mini_gpt/data/pan-tadeusz.txt`.
 
+## Wynik
+
+Nauka na całym „Panu Tadeuszu”:
+
+```
+$ sowa run --release mini_gpt -- train data/pan-tadeusz.txt 3000
+Krok 0: błąd 4.529, na nowym tekście 4.529
+Krok 300: błąd 2.394, na nowym tekście 2.428
+Krok 600: błąd 2.13, na nowym tekście 2.196
+Krok 900: błąd 2.003, na nowym tekście 2.087
+Krok 1200: błąd 1.93, na nowym tekście 2.024
+Krok 1500: błąd 1.868, na nowym tekście 1.976
+Krok 1800: błąd 1.822, na nowym tekście 1.937
+Krok 2100: błąd 1.787, na nowym tekście 1.909
+Krok 2400: błąd 1.745, na nowym tekście 1.882
+Krok 2700: błąd 1.729, na nowym tekście 1.865
+Krok 3000: błąd 1.691, na nowym tekście 1.844
+Model jest w results/model.json.
+```
+
+Ten sam model w PyTorchu, zaczynający od innych losowych wag, kończy z błędem 1,691 i 1,841. Nauka trwała 49 minut w 12 wątkach na Apple M3 Ultra, na którym działały wtedy też inne programy, i zajęła 2,1 GB pamięci.
+
+Przy temperaturze 0,5 model pisze tak:
+
+```
+Litwo! Ojczyzno pan z tylko zamku pole:
+Przez na strzelecie po stołu i do chciał,
+Pod się zatknął na głową po końce zanosi.
+W tym zany wszystkich wielkiego dzień przyszłuchy,
+I na drogiem nie myśliwy jej strzelce krzywał:
+```
+
+Zna długość wiersza, wielkie litery na jego początku i większość słów, ale zdania nie mają sensu. Na to potrzeba dużo większego modelu i dużo więcej tekstu.
+
 ## Sprawdzenie
 
 ```sh
 sowa check mini_gpt
-sowa test mini_gpt
+sowa test --release mini_gpt
 ```
+
+Jeden z testów uczy model przez 40 kroków, dlatego bez `--release` testy trwają kilka minut.
 
 ## Licencja
 

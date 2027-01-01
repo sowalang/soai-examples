@@ -29,7 +29,7 @@ Na początku wagi są losowe i model zgaduje na ślepo. W jednym kroku program:
 
 Przy każdym kroku znika losowa dziesiąta część liczb w modelu. Dzięki temu model nie może oprzeć się na jednej z nich i gorzej mu idzie uczenie się tekstu na pamięć.
 
-Błąd, który program wypisuje, to średnia z ln(1 / szansa prawdziwego znaku). Im mniejszy, tym lepiej. Zgadywanie na ślepo spośród 94 znaków daje ln(94), czyli około 4,54, a błąd 2 znaczy, że model waha się tak, jakby wybierał spośród 7 znaków.
+Błąd, który program wypisuje, to średnia z ln(1 / szansa prawdziwego znaku). Im mniejszy, tym lepiej. Zgadywanie na ślepo spośród 94 znaków daje ln(94), czyli około 4,54, a błąd 1,84, z którym kończy się nauka na „Panu Tadeuszu”, znaczy, że model waha się tak, jakby wybierał spośród 6 znaków.
 
 ## Temperatura
 
