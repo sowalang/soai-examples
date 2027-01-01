@@ -1,0 +1,14 @@
+# Mały GPT, który uczy się pisać jak podany tekst: ćwiczenie z kursu Olimpiady AI w samej Sowie.
+[project]
+name = "mini_gpt"
+
+# files widzi tylko katalog projektu: teksty do nauki i results/ na nauczony model.
+[resources]
+files = { type = "Files", dir = "." }
+
+# W testach każdy przykład dostaje pusty katalog w pamięci.
+[resources.test]
+files = { type = "Files", dir = "memory" }
+
+[libraries]
+soai = { git = "https://github.com/sowalang/soai", branch = "model-jezyka" }

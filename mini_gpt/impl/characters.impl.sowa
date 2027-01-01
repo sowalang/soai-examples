@@ -1,0 +1,21 @@
+fn used_characters(text: String) -> List<String>
+  var seen = empty_map()
+  for character in chars(text)
+    seen = put(seen, character, true)
+  return sort_by(keys(seen), character => character)
+
+fn to_tokens(characters: List<String>, text: String) -> List<Int(value >= 0 && value < len(characters))> | UnknownCharacter
+  var numbers = empty_map()
+  var i = 0
+  while i < len(characters)
+    numbers = put(numbers, at(characters, i), i)
+    i = i + 1
+  var out = []
+  for character in chars(text)
+    match get(numbers, character)
+      Int number => out = out + [number]
+      _ => return UnknownCharacter(character: character)
+  return out
+
+fn spelled(characters: List<String>, tokens: List<Int(value >= 0 && value < len(characters))>) -> String
+  return join(tokens.map(token => at(characters, token)), "")

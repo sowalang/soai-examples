@@ -1,0 +1,13 @@
+fn used_characters(text: String) -> List<String>
+  example used_characters("") == []
+  // Polskie litery stoją po łacińskich, a nowy wiersz to też znak.
+  example used_characters("żółw\nA") == ["\n", "A", "w", "ó", "ł", "ż"]
+
+fn to_tokens(characters: List<String>, text: String) -> List<Int(value >= 0 && value < len(characters))> | UnknownCharacter
+  example to_tokens(["a"], "") == []
+  // Zwraca pierwszy nieznany znak.
+  example to_tokens(["a", "ż"], "żaba!") == UnknownCharacter(character: "b")
+
+fn spelled(characters: List<String>, tokens: List<Int(value >= 0 && value < len(characters))>) -> String
+  example spelled(["a"], []) == ""
+  example spelled(["\n", "ż"], [1, 0, 1]) == "ż\nż"

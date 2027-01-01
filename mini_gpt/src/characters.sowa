@@ -1,0 +1,18 @@
+desc Zamiana tekstu na numery znaków i z powrotem.
+
+type UnknownCharacter
+  desc Znak, którego nie było w tekście do nauki, więc model go nie zna.
+
+  character: String
+
+fn used_characters(text: String) -> List<String>
+  desc Wszystkie różne znaki z tekstu, każdy raz. Miejsce na tej liście to numer znaku.
+
+  example used_characters("abba!") == ["!", "a", "b"]
+
+fn to_tokens(characters: List<String>, text: String) -> List<Int(value >= 0 && value < len(characters))> | UnknownCharacter
+  example to_tokens(["!", "a", "b"], "baba") == [2, 1, 2, 1]
+  example to_tokens(["!", "a", "b"], "bab?") == UnknownCharacter(character: "?")
+
+fn spelled(characters: List<String>, tokens: List<Int(value >= 0 && value < len(characters))>) -> String
+  example spelled(["!", "a", "b"], [2, 1, 2, 1]) == "baba"

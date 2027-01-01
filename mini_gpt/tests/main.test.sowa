@@ -1,0 +1,56 @@
+fn model_size(characters: Int(value > 0), length: Int(value > 0)) -> soai.TextShape(value.tokens == characters)
+  example model_size(5, 99999).width == 64
+  example model_size(5, 100000).width == 128
+
+// Cały program na tekście, w którym po „a” zawsze stoi „b”, a po „b” znów „a”. Nowe wiersze z Windows są pomijane.
+test Uczy się, zapisuje model i pisze dalszy ciąg
+  files.write("text.txt", repeated("ab", 100) + "\r\r" + repeated("ab", 100)) is FileSaved
+  learned = run_main(args: ["train", "text.txt", "40"])
+  learned.errors == ""
+  learned.code == 0
+  lines = split(learned.output, "\n")
+  len(lines) == 4
+  starts_with(at(lines, 0), "Krok 0: błąd 0.6")
+  starts_with(at(lines, 1), "Krok 40: błąd 0.0")
+  at(lines, 2) == "Model jest w results/model.json."
+  written = run_main(args: ["write", "ba"])
+  written.errors == ""
+  written.code == 0
+  starts_with(written.output, "Temperatura 0.5:\n" + repeated("ba", 151) + "\n\nTemperatura 1:\nba")
+  len(split(written.output, "Temperatura")) == 4
+
+test Bez dobrych argumentów program mówi, jak go uruchomić
+  usage = "użycie: sowa run --release mini_gpt -- train PLIK KROKI albo write TEKST\n"
+  run_main(args: []).errors == usage
+  run_main(args: []).code == 1
+  run_main(args: ["train", "text.txt"]).errors == usage
+  run_main(args: ["train", "text.txt", "0"]).errors == usage
+  run_main(args: ["train", "text.txt", "dużo"]).errors == usage
+  run_main(args: ["write", ""]).errors == "podaj początek tekstu\n"
+
+test Brak pliku z tekstem to komunikat z jego nazwą
+  r = run_main(args: ["train", "text.txt", "1"])
+  r.errors == "nie można przeczytać text.txt\n"
+  r.code == 1
+
+test Za krótki tekst to komunikat
+  files.write("text.txt", repeated("abc", 33)) is FileSaved
+  run_main(args: ["train", "text.txt", "1"]).errors == "text.txt: tekst jest za krótki, potrzeba co najmniej 100 znaków\n"
+  files.write("text.txt", repeated("abc", 33) + "a") is FileSaved
+  run_main(args: ["train", "text.txt", "1"]).code == 0
+
+test Bez nauczonego modelu nie da się pisać
+  run_main(args: ["write", "ba"]).errors == "nie ma dobrego modelu w results/model.json, najpierw uruchom train\n"
+  files.write("results/model.json", "model") is FileSaved
+  run_main(args: ["write", "ba"]).errors == "nie ma dobrego modelu w results/model.json, najpierw uruchom train\n"
+
+test Znak, którego nie było w tekście, to komunikat
+  files.write("text.txt", repeated("ab", 60)) is FileSaved
+  run_main(args: ["train", "text.txt", "1"]).code == 0
+  run_main(args: ["write", "abc"]).errors == "model nie zna znaku c\n"
+
+fn repeated(text: String, count: Int) -> String
+  var out = []
+  while len(out) < count
+    out = out + [text]
+  return join(out, "")
