@@ -22,9 +22,9 @@ concurrency:
 # podmieniony później plik w wydaniu albo przesunięty tag nie trafiły do CI. Przy nowej wersji zmienia się
 # wszystkie trzy: skrót jest w pliku sowa-macos-arm64.tar.gz.sha256 wydania.
 env:
-  SOWA_VERSION: v0.3.2
-  SOWA_SHA256: cc3ff9d694e0c0c45e8e9f93ae8ccf0c6885abe6b0d7834b141002eb30e1187e
-  SOWA_COMMIT: aad9d49d87da194ac8ea2402d36939dd56aa7bd8
+  SOWA_VERSION: v0.3.4
+  SOWA_SHA256: fc88b3a9d6e5bad61ebbaeebbb74ae52928bef54a3847048cb1ec47b3470ed92
+  SOWA_COMMIT: e47ba7177ed387577ca512afe46400d8b1b1bbf2
 
 jobs:
   sowa:
