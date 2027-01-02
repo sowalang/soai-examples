@@ -1,0 +1,116 @@
+# Każdy przykład, czyli katalog z sowa.toml, także biblioteka soai_gpu: sowa check, sowa test bez rustc
+# i przez rustc, w PR sowa check --ci, a raport sowa review względem gałęzi docelowej jako komentarz w PR.
+name: sowa
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# Nowy push do PR przerywa poprzedni przebieg. Na main każdy commit ma własną grupę i dobiega do końca.
+concurrency:
+  group: sowa-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+# Wersja Sowy, SHA-256 jej pliku dla macOS na Apple Silicon i commit jej tagu. Są wpisane tutaj, żeby
+# podmieniony później plik w wydaniu albo przesunięty tag nie trafiły do CI. Przy nowej wersji zmienia się
+# wszystkie trzy: skrót jest w pliku sowa-macos-arm64.tar.gz.sha256 wydania.
+env:
+  SOWA_VERSION: v0.3.2
+  SOWA_SHA256: cc3ff9d694e0c0c45e8e9f93ae8ccf0c6885abe6b0d7834b141002eb30e1187e
+  SOWA_COMMIT: aad9d49d87da194ac8ea2402d36939dd56aa7bd8
+
+jobs:
+  sowa:
+    # mini_gpt_gpu i soai_gpu liczą na karcie graficznej komputera Apple. Gdy maszyna GitHuba nie da karty,
+    # testy sprawdzają, że program to mówi (NoGpu).
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Opisy PR w tym repozytorium są po polsku, więc raport sowa review w komentarzu też.
+      SOWA_LANG: pl
+    steps:
+      # Głowa PR, nie commit scalenia z main: zatwierdzenie i review dotyczą tego, co jest w PR.
+      # fetch-depth 0, bo zatwierdzony commit musi być w repozytorium.
+      # Akcje mają commit zamiast tagu, bo tag ktoś może przesunąć na inny kod.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Sowa
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLO "https://github.com/sowalang/sowa/releases/download/$SOWA_VERSION/sowa-macos-arm64.tar.gz"
+          echo "$SOWA_SHA256  sowa-macos-arm64.tar.gz" | shasum -a 256 -c
+          mkdir sowa
+          tar -xzf sowa-macos-arm64.tar.gz -C sowa
+          echo "$PWD/sowa" >> "$GITHUB_PATH"
+          sowa/sowa --version
+          rustc --version
+
+      - name: sowa check i sowa test (bez rustc i przez rustc)
+        if: github.event_name != 'pull_request_review'
+        run: |
+          for t in */sowa.toml; do
+            d=$(dirname "$t")
+            echo "::group::$d"
+            sowa check "$d"
+            sowa test "$d"
+            sowa test --release "$d"
+            echo "::endgroup::"
+          done
+
+      - name: sowa check --ci
+        if: github.event_name != 'push'
+        run: |
+          for t in */sowa.toml; do
+            sowa check --ci "$(dirname "$t")"
+          done
+
+      # Jeden komentarz w PR, poprawiany przy każdym pushu, tylko z przykładami, w których coś się zmieniło.
+      # Bez takich przykładów komentarza nie ma, a poprzedni znika. Wstawia go tools/comment z repozytorium
+      # Sowy, z tej samej wersji co kompilator. W PR z forka token nie może pisać, więc wtedy raport zostaje
+      # tylko w logu.
+      - name: Raport sowa review
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          base=$(git merge-base "origin/$BASE" HEAD)
+          {
+            echo "## sowa review"
+            echo
+            echo "Zmiany w specyfikacji: \`$BASE\` (${base:0:7}) → głowa PR ($(git rev-parse --short HEAD))."
+            for t in */sowa.toml; do
+              d=$(dirname "$t")
+              # Bez zmian wyjście jest puste. Gdy review się nie uda, raportem jest jego błąd.
+              report=$(sowa review --base "$base" "$d" 2> "$RUNNER_TEMP/errors.txt") || report=$(cat "$RUNNER_TEMP/errors.txt")
+              [ -n "$report" ] || continue
+              echo
+              echo "### $d"
+              # Raport cytuje opisy i teksty z PR. Ramka dłuższa niż wszystkie w nim nie da się z niego zamknąć.
+              fence=$(printf '%s\n' "$report" | { grep -oE '`{3,}' || true; } | sort -r | head -1)\`
+              [ ${#fence} -ge 3 ] || fence='```'
+              echo
+              echo "$fence"
+              printf '%s\n' "$report"
+              echo "$fence"
+            done
+          } > "$RUNNER_TEMP/review.md"
+          cat "$RUNNER_TEMP/review.md"
+          grep -q '^### ' "$RUNNER_TEMP/review.md" || : > "$RUNNER_TEMP/review.md"
+          tools="$RUNNER_TEMP/sowa-source"
+          git init -q "$tools"
+          git -C "$tools" fetch -q --depth 1 https://github.com/sowalang/sowa "$SOWA_COMMIT"
+          git -C "$tools" checkout -q FETCH_HEAD
+          sowa run "$tools/tools/comment" -- "$GITHUB_REPOSITORY" "$PR" '<!-- sowa review -->' < "$RUNNER_TEMP/review.md"
