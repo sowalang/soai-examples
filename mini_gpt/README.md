@@ -18,8 +18,8 @@ W [sample/](sample/) jest pierwsza księga „Pana Tadeusza”, więc program dz
 
 ```
 $ sowa run --release mini_gpt -- train sample/pan_tadeusz_1.txt 300
-Krok 0: błąd 4.283, na nowym tekście 4.282
-Krok 300: błąd 2.543, na nowym tekście 2.608
+Krok 0: błąd 4.297, na nowym tekście 4.3
+Krok 300: błąd 2.532, na nowym tekście 2.591
 Model jest w results/model.json.
 $ sowa run --release mini_gpt -- write "Litwo! Ojczyzno "
 ```
@@ -50,7 +50,7 @@ Krok 3000: błąd 1.691, na nowym tekście 1.844
 Model jest w results/model.json.
 ```
 
-Ten sam model w PyTorchu, zaczynający od innych losowych wag, kończy z błędem 1,691 i 1,841. Nauka trwała 49 minut w 12 wątkach na Apple M3 Ultra, na którym działały wtedy też inne programy, i zajęła 2,1 GB pamięci.
+Ten sam model w PyTorchu, zaczynający od innych losowych wag, kończy z błędem 1,691 i 1,841. Nauka trwała 49 minut w 12 wątkach na Apple M3 Ultra, na którym działały wtedy też inne programy, i zajęła 2,1 GB pamięci. Na karcie graficznej tego samego komputera [mini_gpt_gpu](../mini_gpt_gpu/) robi to w 54 sekundy.
 
 Przy temperaturze 0,5 model pisze tak:
 

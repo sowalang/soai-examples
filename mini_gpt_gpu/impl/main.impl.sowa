@@ -1,0 +1,93 @@
+type SavedModel
+  desc Nauczony model razem ze znakami, które zna. mini_gpt czyta go z JSON-a o takich samych polach.
+
+  characters: List<String>
+  model: soai.TextModel
+
+type TaskError = NotRead(path: String) | NotSaved | TooShort(path: String) | rust.soai_gpu.GpuError
+
+fn main(terminal: Terminal, files: Files)
+  usage = "użycie: sowa run --release mini_gpt_gpu -- PLIK KROKI"
+  match terminal.args()
+    [path, count] =>
+      steps = parse_int(count) as Int(value > 0) or return fail(usage, terminal)
+      match learn(path, steps, terminal, files)
+        TaskError e => fail(describe(e), terminal)
+        _ => terminal.write("Model jest w mini_gpt/results/model.json.\n")
+    _ => fail(usage, terminal)
+
+fn fail(message: String, terminal: Terminal)
+  terminal.write_error(message + "\n")
+  terminal.exit(1)
+
+fn describe(error: TaskError) -> String
+  match error
+    NotRead e => return "nie można przeczytać mini_gpt/" + e.path
+    NotSaved => return "nie można zapisać mini_gpt/results/model.json"
+    TooShort e => return "mini_gpt/" + e.path + ": tekst jest za krótki, potrzeba co najmniej 100 znaków"
+    rust.soai_gpu.NoGpu => return "ten komputer nie ma karty graficznej Apple; na procesorze uczy mini_gpt"
+    rust.soai_gpu.TooBig => return "model nie mieści się na karcie graficznej"
+    rust.soai_gpu.Overflow => return "wagi modelu są za duże dla karty graficznej"
+    rust.soai_gpu.BadData => return "karta graficzna nie przyjęła danych"
+
+fn model_size(characters: Int(value > 0), length: Int(value > 0)) -> soai.TextShape(value.tokens == characters)
+  if length < 100000
+    return soai.TextSize(tokens: characters, window: 32, width: 64, heads: 4, layers: 2)
+  return soai.TextSize(tokens: characters, window: 64, width: 128, heads: 4, layers: 4)
+
+fn learn(path: String, steps: Int(value > 0), terminal: Terminal, files: Files) -> FileSaved | TaskError
+  file = files.read(path) as String or return NotRead(path: path)
+  // Windows kończy wiersz dwoma znakami, a model ma widzieć jeden.
+  letters = chars(file).filter(character => character != "\r")
+  characters = used_characters(letters)
+  tokens = to_tokens(characters, letters)
+  if len(tokens) < 100
+    return TooShort(path: path)
+  size = model_size(len(characters), len(tokens))
+  // Na ostatniej dziesiątej części tekstu model się nie uczy. Widać na niej, czy nie uczy się na pamięć.
+  place = len(tokens) * 9 / 10
+  known = part(tokens, 0, place)
+  fresh = part(tokens, place, len(tokens))
+  same_length = part(tokens, 0, len(fresh))
+  var training = soai.start_training(soai.new_text_model(size, 1))
+  terminal.write(try report(training, same_length, fresh))
+  while training.steps < steps
+    plan = soai.TextPlan(steps: min(300, steps - training.steps), batch: size.window / 2, rate: 0.001, dropout: 0.1, seed: 1)
+    training = try train_on_gpu(training, known, plan)
+    terminal.write(try report(training, same_length, fresh))
+  match files.write("results/model.json", to_json(SavedModel(characters: characters, model: training.model)))
+    FileSaved => return FileSaved
+    FileError => return NotSaved
+
+fn used_characters(letters: List<String>) -> List<String>
+  desc Wszystkie różne znaki z tekstu. Miejsce na tej liście to numer znaku.
+
+  example used_characters(["a", "b", "b", "a", "!"]) == ["!", "a", "b"]
+
+  var seen = empty_map()
+  for character in letters
+    seen = put(seen, character, true)
+  return sort_by(keys(seen), character => character)
+
+fn to_tokens(characters: List<String>, letters: List<String>) -> List<Int>
+  example to_tokens(["!", "a", "b"], ["b", "a", "b"]) == [2, 1, 2]
+
+  var numbers = empty_map()
+  var i = 0
+  while i < len(characters)
+    numbers = put(numbers, at(characters, i), i)
+    i = i + 1
+  return letters.map(character => get(numbers, character) as Int or 0)
+
+fn part(tokens: List<Int>, start: Int, end: Int) -> List<Int>
+  var out = []
+  var i = start
+  while i < end
+    out = out + [at(tokens, i)]
+    i = i + 1
+  return out
+
+fn report(training: soai.TextTraining, known: List<Int>, fresh: List<Int>) -> String | rust.soai_gpu.GpuError
+  known_error = try error_on_gpu(training.model, known)
+  fresh_error = try error_on_gpu(training.model, fresh)
+  return "Krok " + to_string(training.steps) + ": błąd " + to_string(round(known_error, 3)) + ", na nowym tekście " + to_string(round(fresh_error, 3)) + "\n"

@@ -1,0 +1,15 @@
+fn train_on_gpu(training: soai.TextTraining, text: List<Int(value >= 0 && value < training.model.size.tokens)>(len(value) > training.model.size.window), plan: soai.TextPlan(value.steps * value.batch <= 10000)) -> soai.TextTraining(value.model.size == training.model.size && value.steps == training.steps + plan.steps) | rust.soai_gpu.GpuError
+  size = training.model.size
+  state = soai.Table(rows: 3, cols: len(training.model.weights), values: training.model.weights + training.speed + training.spread)
+  file = try rust.soai_gpu.train_text(soai.write_npy(state), tokens_file(text), size.tokens, size.window, size.width, size.heads, size.layers, training.steps, plan.steps, plan.batch, plan.rate, plan.dropout, plan.seed)
+  after = soai.read_npy(file) as soai.Matrix or return rust.soai_gpu.BadData
+  model = soai.TextWeights(size: size, weights: soai.row(after, 0))
+  return soai.TextProgress(model: model, speed: soai.row(after, 1), spread: soai.row(after, 2), steps: training.steps + plan.steps)
+
+fn error_on_gpu(model: soai.TextModel, text: List<Int(value >= 0 && value < model.size.tokens)>(len(value) > 1)) -> Float(value >= 0) | rust.soai_gpu.GpuError
+  size = model.size
+  weights = soai.Table(rows: 1, cols: len(model.weights), values: model.weights)
+  return rust.soai_gpu.text_error(soai.write_npy(weights), tokens_file(text), size.tokens, size.window, size.width, size.heads, size.layers)
+
+fn tokens_file(tokens: List<Int>) -> Bytes
+  return soai.write_npy(soai.Table(rows: 1, cols: len(tokens), values: tokens.map(token => to_float(token))))

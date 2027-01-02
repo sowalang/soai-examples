@@ -9,6 +9,7 @@ Programy w języku [Sowa](https://github.com/sowalang/sowa), które używają bi
 - [ecg_disorders/](ecg_disorders/): zadanie z II Olimpiady Sztucznej Inteligencji: las losowy rozpoznaje zaburzenia serca w sygnale EKG.
 - [network_pruning/](network_pruning/): zadanie z I Olimpiady Sztucznej Inteligencji: sieć neuronowa, w której 99,79% wag to zera.
 - [mini_gpt/](mini_gpt/): ćwiczenie z kursu Olimpiady Sztucznej Inteligencji: mały GPT, który uczy się na „Panu Tadeuszu” i pisze dalszy ciąg.
+- [mini_gpt_gpu/](mini_gpt_gpu/): ten sam mały GPT, ale uczony na karcie graficznej komputera Apple, ok. 40 razy szybciej. Liczy to biblioteka w Ruście z katalogu [soai_gpu/](soai_gpu/).
 
 ## Uruchomienie
 
