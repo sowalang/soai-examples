@@ -1,0 +1,93 @@
+type SavedModel
+  desc Nauczony model razem ze znakami, które zna.
+
+  characters: List<String>
+  model: soai.TextModel
+
+type TaskError = NotRead(path: String) | NotSaved(path: String) | TooShort(path: String) | NoModel | UnknownCharacter
+
+fn main(terminal: Terminal, files: Files)
+  usage = "użycie: sowa run --release mini_gpt -- train PLIK KROKI albo write TEKST"
+  match terminal.args()
+    ["train", path, count] =>
+      steps = parse_int(count) as Int(value > 0) or return fail(usage, terminal)
+      match learn(path, steps, terminal, files)
+        TaskError e => fail(describe(e), terminal)
+        _ => terminal.write("Model jest w results/model.json.\n")
+    ["write", start] =>
+      if start == ""
+        fail("podaj początek tekstu", terminal)
+      else
+        match continue_text(start, terminal, files)
+          TaskError e => fail(describe(e), terminal)
+          _ => return
+    _ => fail(usage, terminal)
+
+fn fail(message: String, terminal: Terminal)
+  terminal.write_error(message + "\n")
+  terminal.exit(1)
+
+fn describe(error: TaskError) -> String
+  match error
+    NotRead e => return "nie można przeczytać " + e.path
+    NotSaved e => return "nie można zapisać " + e.path
+    TooShort e => return e.path + ": tekst jest za krótki, potrzeba co najmniej 100 znaków"
+    NoModel => return "nie ma dobrego modelu w results/model.json, najpierw uruchom train"
+    UnknownCharacter e => return "model nie zna znaku " + e.character
+
+fn model_size(characters: Int(value > 0), length: Int(value > 0)) -> soai.TextShape(value.tokens == characters)
+  if length < 100000
+    return soai.TextSize(tokens: characters, window: 32, width: 64, heads: 4, layers: 2)
+  return soai.TextSize(tokens: characters, window: 64, width: 128, heads: 4, layers: 4)
+
+fn learn(path: String, steps: Int(value > 0), terminal: Terminal, files: Files) -> FileSaved | TaskError
+  file = files.read(path) as String or return NotRead(path: path)
+  // Windows kończy wiersz dwoma znakami, a model ma widzieć jeden.
+  text = join(split(file, "\r"), "")
+  characters = used_characters(text)
+  tokens = try to_tokens(characters, text)
+  if len(tokens) < 100
+    return TooShort(path: path)
+  size = model_size(len(characters), len(tokens))
+  // Na ostatniej dziesiątej części tekstu model się nie uczy. Widać na niej, czy nie uczy się na pamięć.
+  place = len(tokens) * 9 / 10
+  known = part(tokens, 0, place)
+  fresh = part(tokens, place, len(tokens))
+  same_length = part(tokens, 0, len(fresh))
+  var training = soai.start_training(soai.new_text_model(size, 1))
+  terminal.write(report(training, same_length, fresh))
+  while training.steps < steps
+    plan = soai.TextPlan(steps: next_part(training.steps, steps), batch: size.window / 2, rate: 0.001, dropout: 0.1, seed: 1)
+    training = soai.train_text(training, known, plan)
+    terminal.write(report(training, same_length, fresh))
+  match files.write("results/model.json", to_json(SavedModel(characters: characters, model: training.model)))
+    FileSaved => return FileSaved
+    FileError => return NotSaved(path: "results/model.json")
+
+fn next_part(done: Int, steps: Int) -> Int
+  desc Ile kroków zrobić do następnego wiersza z błędem.
+
+  example next_part(300, 1000) == 300
+  example next_part(900, 1000) == 100
+
+  return min(300, steps - done)
+
+fn part(tokens: List<Int>, start: Int, end: Int) -> List<Int>
+  var out = []
+  var i = start
+  while i < end
+    out = out + [at(tokens, i)]
+    i = i + 1
+  return out
+
+fn report(training: soai.TextTraining, known: List<Int>, fresh: List<Int>) -> String
+  return "Krok " + to_string(training.steps) + ": błąd " + to_string(round(soai.text_error(training.model, known), 3)) + ", na nowym tekście " + to_string(round(soai.text_error(training.model, fresh), 3)) + "\n"
+
+fn continue_text(start: String(len(value) > 0), terminal: Terminal, files: Files) -> FileSaved | TaskError
+  file = files.read("results/model.json") as String or return NoModel
+  saved = file as SavedModel or return NoModel
+  tokens = try to_tokens(saved.characters, start)
+  for temperature in [0.5, 1, 1.5]
+    added = soai.write_text(saved.model, tokens, 300, temperature, 1)
+    terminal.write("Temperatura " + to_string(temperature) + ":\n" + start + spelled(saved.characters, added) + "\n\n")
+  return FileSaved

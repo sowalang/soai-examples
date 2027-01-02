@@ -1,0 +1,13 @@
+desc Mały GPT: uczy się pisać jak podany tekst, znak po znaku. Ćwiczenie z kursu Olimpiady AI.
+
+fn main(terminal: Terminal, files: Files)
+  desc
+    train PLIK KROKI uczy nowy model na tekście z pliku: tyle razy poprawia jego wagi. Co 300 kroków podaje, jak źle
+    model zgaduje następny znak, a na końcu zapisuje go w results/model.json. write TEKST dopisuje dalszy ciąg
+    według zapisanego modelu, na trzy sposoby: ostrożnie, zwyczajnie i śmiało.
+
+fn model_size(characters: Int(value > 0), length: Int(value > 0)) -> soai.TextShape(value.tokens == characters)
+  desc Od 100 tysięcy znaków tekstu model jest taki jak w ćwiczeniu. Na krótszy wystarcza mniejszy i szybszy.
+
+  example model_size(94, 447334) == soai.TextSize(tokens: 94, window: 64, width: 128, heads: 4, layers: 4)
+  example model_size(70, 45000) == soai.TextSize(tokens: 70, window: 32, width: 64, heads: 4, layers: 2)

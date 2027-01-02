@@ -8,6 +8,7 @@ Programy w języku [Sowa](https://github.com/sowalang/sowa), które używają bi
 - [hidden_digits/](hidden_digits/): zadanie z III Olimpiady Sztucznej Inteligencji: program zgaduje odręczną cyfrę, z której widać tylko 10 pikseli.
 - [ecg_disorders/](ecg_disorders/): zadanie z II Olimpiady Sztucznej Inteligencji: las losowy rozpoznaje zaburzenia serca w sygnale EKG.
 - [network_pruning/](network_pruning/): zadanie z I Olimpiady Sztucznej Inteligencji: sieć neuronowa, w której 99,79% wag to zera.
+- [mini_gpt/](mini_gpt/): ćwiczenie z kursu Olimpiady Sztucznej Inteligencji: mały GPT, który uczy się na „Panu Tadeuszu” i pisze dalszy ciąg.
 
 ## Uruchomienie
 
