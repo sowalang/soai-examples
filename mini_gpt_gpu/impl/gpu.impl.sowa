@@ -11,5 +11,15 @@ fn error_on_gpu(model: soai.TextModel, text: List<Int(value >= 0 && value < mode
   weights = soai.Table(rows: 1, cols: len(model.weights), values: model.weights)
   return rust.soai_gpu.text_error(soai.write_npy(weights), tokens_file(text), size.tokens, size.window, size.width, size.heads, size.layers)
 
+fn write_on_gpu(model: soai.TextModel, start: List<Int(value >= 0 && value < model.size.tokens)>(len(value) > 0), count: Int(value >= 0), temperature: Float(value >= 0), seed: Int(value >= 0)) -> List<Int(value >= 0 && value < model.size.tokens)>(len(value) == count) | rust.soai_gpu.GpuError
+  // Pusty wiersz nie zmieści się w soai.Matrix.
+  if count == 0
+    return []
+  size = model.size
+  weights = soai.Table(rows: 1, cols: len(model.weights), values: model.weights)
+  file = try rust.soai_gpu.write_text(soai.write_npy(weights), tokens_file(start), size.tokens, size.window, size.width, size.heads, size.layers, count, temperature, seed)
+  added = soai.read_npy(file) as soai.Matrix or return rust.soai_gpu.BadData
+  return soai.row(added, 0).map(token => floor(token)) as List<Int(value >= 0 && value < size.tokens)>(len(value) == count) or return rust.soai_gpu.BadData
+
 fn tokens_file(tokens: List<Int>) -> Bytes
   return soai.write_npy(soai.Table(rows: 1, cols: len(tokens), values: tokens.map(token => to_float(token))))

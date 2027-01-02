@@ -1,6 +1,6 @@
 fn model_size(characters: Int(value > 0), length: Int(value > 0)) -> soai.TextShape(value.tokens == characters)
   example model_size(5, 99999).width == 64
-  example model_size(5, 100000).width == 128
+  example model_size(5, 100000).width == 256
 
 // Ten sam tekst i te same liczby co w teście programu mini_gpt, tylko policzone na karcie.
 test Jeden krok na trzech wierszach „Pana Tadeusza”
@@ -17,6 +17,26 @@ test Uczy się i zapisuje model
   saved = files.read("results/model.json") as String or "{\"characters\":[\"a\",\"b\"]"
   starts_with(saved, "{\"characters\":[\"a\",\"b\"]") == true
 
+// Po „a” zawsze stoi „b”, a po „b” znów „a”, więc ostrożnie nauczony model pisze tylko to.
+test Pisze dalszy ciąg nauczonym modelem
+  files.write("text.txt", repeated("ab", 100)) is FileSaved
+  learned = run_main(args: ["text.txt", "20"])
+  learned_or_no_card(learned.output, learned.errors, "Krok 0: ") == true
+  written = run_main(args: ["write", "ba"]).output
+  starts_with(written, "Temperatura 0.5:\n" + repeated("ba", 151) + "\n\nTemperatura 1:\nba") == (learned.errors == "")
+  (len(split(written, "Temperatura")) == 4) == (learned.errors == "")
+
+test Bez modelu albo ze złym modelem nie pisze
+  run_main(args: ["write", "ba"]).errors == "nie ma dobrego modelu w mini_gpt/results/model.json, najpierw naucz model\n"
+  files.write("results/model.json", "model") is FileSaved
+  run_main(args: ["write", "ba"]).errors == "nie ma dobrego modelu w mini_gpt/results/model.json, najpierw naucz model\n"
+
+test Znak, którego nie było w tekście, to komunikat
+  files.write("text.txt", repeated("ab", 60)) is FileSaved
+  learned = run_main(args: ["text.txt", "1"])
+  learned_or_no_card(learned.output, learned.errors, "Krok 0: ") == true
+  (run_main(args: ["write", "abc"]).errors == "model nie zna znaku c\n") == (learned.errors == "")
+
 // Na komputerze bez karty Apple nie ma raportu, tylko komunikat.
 test Raport jest co 300 kroków i po ostatnim kroku
   files.write("text.txt", repeated("ab", 100)) is FileSaved
@@ -31,12 +51,13 @@ test Tekst o długości 100 znaków wystarczy
   learned_or_no_card(r.output, r.errors, "Krok 0: ") == true
 
 test Bez dobrych argumentów program mówi, jak go uruchomić
-  usage = "użycie: sowa run --release mini_gpt_gpu -- PLIK KROKI\n"
+  usage = "użycie: sowa run --release mini_gpt_gpu -- PLIK KROKI albo write TEKST\n"
   run_main(args: []).errors == usage
   run_main(args: []).code == 1
   run_main(args: ["text.txt"]).errors == usage
   run_main(args: ["text.txt", "0"]).errors == usage
   run_main(args: ["text.txt", "dużo"]).errors == usage
+  run_main(args: ["write", ""]).errors == "podaj początek tekstu\n"
 
 test Brak pliku z tekstem to komunikat z jego nazwą
   r = run_main(args: ["text.txt", "1"])

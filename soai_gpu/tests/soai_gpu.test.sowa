@@ -7,3 +7,7 @@ fn train_text(training: Bytes, text: Bytes, tokens: Int(value > 0), window: Int(
 fn text_error(weights: Bytes, text: Bytes, tokens: Int(value > 0), window: Int(value > 0), width: Int(value > 0), heads: Int(value > 0), layers: Int(value > 0)) -> Float(value >= 0) | GpuError
   example text_error(to_bytes("abc"), to_bytes("abc"), 3, 2, 5, 2, 1) == BadData
   example text_error(to_bytes("abc"), to_bytes("abc"), 9000000, 2, 4, 2, 1) == TooBig
+
+fn write_text(weights: Bytes, start: Bytes, tokens: Int(value > 0), window: Int(value > 0), width: Int(value > 0), heads: Int(value > 0), layers: Int(value > 0), count: Int(value >= 0), temperature: Float(value >= 0), seed: Int(value >= 0)) -> Bytes | GpuError
+  example write_text(to_bytes("abc"), to_bytes("abc"), 3, 2, 5, 2, 1, 5, 1, 1) == BadData
+  example write_text(to_bytes("abc"), to_bytes("abc"), 9000000, 2, 4, 2, 1, 5, 1, 1) == TooBig

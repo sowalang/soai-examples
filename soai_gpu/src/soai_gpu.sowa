@@ -1,6 +1,7 @@
 desc
-  Nauka modelu języka z biblioteki soai na karcie graficznej komputera Apple. Liczy to samo co soai.train_text
-  i soai.text_error, tylko szybciej i na liczbach 32-bitowych, więc wyniki różnią się na dalszych miejscach.
+  Nauka modelu języka z biblioteki soai na karcie graficznej komputera Apple. Liczy to samo co soai.train_text,
+  soai.text_error i soai.write_text, tylko szybciej i na liczbach 32-bitowych, więc wyniki różnią się na dalszych
+  miejscach.
   Listy liczb są tu w plikach .npy, takich jak z soai.write_npy. Rozmiar modelu to pola soai.TextSize.
 
 type GpuError = NoGpu | TooBig | Overflow | BadData
@@ -19,3 +20,10 @@ fn text_error(weights: Bytes, text: Bytes, tokens: Int(value > 0), window: Int(v
   desc Jak źle model zgaduje text. Im mniej, tym lepiej.
 
   example text_error(to_bytes("abc"), to_bytes("abc"), 3, 2, 4, 2, 1) == BadData
+
+fn write_text(weights: Bytes, start: Bytes, tokens: Int(value > 0), window: Int(value > 0), width: Int(value > 0), heads: Int(value > 0), layers: Int(value > 0), count: Int(value >= 0), temperature: Float(value >= 0), seed: Int(value >= 0)) -> Bytes | GpuError
+  desc
+    Dopisuje count tokenów po start, tak jak soai.write_text, i zwraca jeden wiersz z numerami nowych tokenów. Ten sam
+    seed losuje te same liczby co w soai, ale szanse są z liczb 32-bitowych, więc tekst może się w końcu rozejść.
+
+  example write_text(to_bytes("abc"), to_bytes("abc"), 3, 2, 4, 2, 1, 5, 1, 1) == BadData
