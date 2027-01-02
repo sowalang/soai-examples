@@ -36,6 +36,8 @@ sowa add https://github.com/sowalang/soai nowy_przyklad
 
 Jak opisać PR, mówi [Opis PR w Sowie](https://github.com/sowalang/sowa/blob/main/docs/pull-requests.md).
 
+Każdy PR i każdy commit w `main` sprawdza [CI](.github/workflows/sowa.yml) na macOS z Apple Silicon: `sowa check` i `sowa test` we wszystkich katalogach z `sowa.toml`, a w PR także `sowa check --ci`. Raport `sowa review` wstawia jako komentarz w PR. Nowy przykład nie wymaga zmian w CI.
+
 ## Licencja
 
 Kod jest na licencji [MIT](LICENSE). Zadania i dane mają własne licencje, podane w README każdego programu.
