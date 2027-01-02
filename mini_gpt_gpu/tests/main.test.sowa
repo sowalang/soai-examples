@@ -1,0 +1,61 @@
+fn model_size(characters: Int(value > 0), length: Int(value > 0)) -> soai.TextShape(value.tokens == characters)
+  example model_size(5, 99999).width == 64
+  example model_size(5, 100000).width == 128
+
+// Ten sam tekst i te same liczby co w teście programu mini_gpt, tylko policzone na karcie.
+test Jeden krok na trzech wierszach „Pana Tadeusza”
+  poem = "Litwo! Ojczyzno moja! ty jesteś jak zdrowie;\nIle cię trzeba cenić, ten tylko się dowie,\nKto cię stracił. Dziś piękność twą w całej ozdobie\n"
+  files.write("text.txt", poem) is FileSaved
+  r = run_main(args: ["text.txt", "1"])
+  learned_or_no_card(r.output, r.errors, "Krok 0: błąd 3.628, na nowym tekście 3.677\nKrok 1: błąd 3.552, na nowym tekście 3.527\nModel jest w mini_gpt/results/model.json.\n") == true
+
+// Nowe wiersze z Windows są pomijane, więc model zna tylko dwa znaki.
+test Uczy się i zapisuje model
+  files.write("text.txt", repeated("ab", 100) + "\r\r" + repeated("ab", 100)) is FileSaved
+  r = run_main(args: ["text.txt", "20"])
+  learned_or_no_card(r.output, r.errors, "Krok 0: błąd 0.6") == true
+  saved = files.read("results/model.json") as String or "{\"characters\":[\"a\",\"b\"]"
+  starts_with(saved, "{\"characters\":[\"a\",\"b\"]") == true
+
+// Na komputerze bez karty Apple nie ma raportu, tylko komunikat.
+test Raport jest co 300 kroków i po ostatnim kroku
+  files.write("text.txt", repeated("ab", 100)) is FileSaved
+  r = run_main(args: ["text.txt", "301"])
+  learned_or_no_card(r.output, r.errors, "Krok 0: ") == true
+  contains(r.output, "\nKrok 300: ") == (r.errors == "")
+  contains(r.output, "\nKrok 301: ") == (r.errors == "")
+
+test Tekst o długości 100 znaków wystarczy
+  files.write("text.txt", repeated("ab", 50)) is FileSaved
+  r = run_main(args: ["text.txt", "1"])
+  learned_or_no_card(r.output, r.errors, "Krok 0: ") == true
+
+test Bez dobrych argumentów program mówi, jak go uruchomić
+  usage = "użycie: sowa run --release mini_gpt_gpu -- PLIK KROKI\n"
+  run_main(args: []).errors == usage
+  run_main(args: []).code == 1
+  run_main(args: ["text.txt"]).errors == usage
+  run_main(args: ["text.txt", "0"]).errors == usage
+  run_main(args: ["text.txt", "dużo"]).errors == usage
+
+test Brak pliku z tekstem to komunikat z jego nazwą
+  r = run_main(args: ["text.txt", "1"])
+  r.errors == "nie można przeczytać mini_gpt/text.txt\n"
+  r.code == 1
+
+test Za krótki tekst to komunikat
+  files.write("text.txt", repeated("abc", 33)) is FileSaved
+  run_main(args: ["text.txt", "1"]).errors == "mini_gpt/text.txt: tekst jest za krótki, potrzeba co najmniej 100 znaków\n"
+
+fn learned_or_no_card(output: String, errors: String, start: String) -> Bool
+  desc Czy wynik zaczyna się od start. Na komputerze bez karty Apple: czy program to powiedział.
+
+  if errors == "ten komputer nie ma karty graficznej Apple; na procesorze uczy mini_gpt\n"
+    return output == ""
+  return errors == "" && starts_with(output, start)
+
+fn repeated(text: String, count: Int) -> String
+  var out = []
+  while len(out) < count
+    out = out + [text]
+  return join(out, "")

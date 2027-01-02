@@ -1,0 +1,9 @@
+fn train_text(training: Bytes, text: Bytes, tokens: Int(value > 0), window: Int(value > 0), width: Int(value > 0), heads: Int(value > 0), layers: Int(value > 0), done: Int(value >= 0), steps: Int(value > 0), batch: Int(value > 0), rate: Float(value > 0), dropout: Float(value >= 0 && value < 1), seed: Int(value >= 0)) -> Bytes | GpuError
+  // Szerokość opisu tokenu ma dzielić się przez liczbę części atencji.
+  example train_text(to_bytes("abc"), to_bytes("abc"), 3, 2, 5, 2, 1, 0, 1, 1, 0.01, 0, 1) == BadData
+  // Taki model zająłby ponad 4 GB.
+  example train_text(to_bytes("abc"), to_bytes("abc"), 3, 2, 100000, 2, 1, 0, 1, 1, 0.01, 0, 1) == TooBig
+
+fn text_error(weights: Bytes, text: Bytes, tokens: Int(value > 0), window: Int(value > 0), width: Int(value > 0), heads: Int(value > 0), layers: Int(value > 0)) -> Float(value >= 0) | GpuError
+  example text_error(to_bytes("abc"), to_bytes("abc"), 3, 2, 5, 2, 1) == BadData
+  example text_error(to_bytes("abc"), to_bytes("abc"), 9000000, 2, 4, 2, 1) == TooBig

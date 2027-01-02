@@ -1,0 +1,12 @@
+desc Uczy model z programu mini_gpt na karcie graficznej komputera Apple, czyli dużo szybciej niż na procesorze.
+
+fn main(terminal: Terminal, files: Files)
+  desc
+    Bierze PLIK z tekstem i liczbę kroków, tak jak train w mini_gpt. Co 300 kroków podaje, jak źle model zgaduje
+    następny znak. Nauczony model zapisuje w mini_gpt/results/model.json, a mini_gpt pisze nim przez write.
+
+fn model_size(characters: Int(value > 0), length: Int(value > 0)) -> soai.TextShape(value.tokens == characters)
+  desc Taki sam model jak w mini_gpt: od 100 tysięcy znaków tekstu większy, a na krótszy tekst mniejszy.
+
+  example model_size(94, 447334) == soai.TextSize(tokens: 94, window: 64, width: 128, heads: 4, layers: 4)
+  example model_size(70, 45000) == soai.TextSize(tokens: 70, window: 32, width: 64, heads: 4, layers: 2)

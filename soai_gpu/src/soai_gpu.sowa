@@ -1,0 +1,21 @@
+desc
+  Nauka modelu języka z biblioteki soai na karcie graficznej komputera Apple. Liczy to samo co soai.train_text
+  i soai.text_error, tylko szybciej i na liczbach 32-bitowych, więc wyniki różnią się na dalszych miejscach.
+  Listy liczb są tu w plikach .npy, takich jak z soai.write_npy. Rozmiar modelu to pola soai.TextSize.
+
+type GpuError = NoGpu | TooBig | Overflow | BadData
+  desc
+    NoGpu: komputer nie ma karty Apple. TooBig: model albo porcja tekstu nie mieści się na karcie.
+    Overflow: wynik nie mieści się w liczbach 32-bitowych, bo wagi są za duże. BadData: liczby nie pasują do rozmiaru modelu.
+
+fn train_text(training: Bytes, text: Bytes, tokens: Int(value > 0), window: Int(value > 0), width: Int(value > 0), heads: Int(value > 0), layers: Int(value > 0), done: Int(value >= 0), steps: Int(value > 0), batch: Int(value > 0), rate: Float(value > 0), dropout: Float(value >= 0 && value < 1), seed: Int(value >= 0)) -> Bytes | GpuError
+  desc
+    Poprawia wagi modelu steps razy. training i wynik to tablica o trzech wierszach: wagi, speed i spread
+    z soai.TextProgress. text to jeden wiersz z numerami tokenów, a done to liczba poprawek zrobionych wcześniej.
+
+  example train_text(to_bytes("abc"), to_bytes("abc"), 3, 2, 4, 2, 1, 0, 1, 1, 0.01, 0, 1) == BadData
+
+fn text_error(weights: Bytes, text: Bytes, tokens: Int(value > 0), window: Int(value > 0), width: Int(value > 0), heads: Int(value > 0), layers: Int(value > 0)) -> Float(value >= 0) | GpuError
+  desc Jak źle model zgaduje text. Im mniej, tym lepiej.
+
+  example text_error(to_bytes("abc"), to_bytes("abc"), 3, 2, 4, 2, 1) == BadData

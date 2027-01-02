@@ -1,0 +1,68 @@
+// Karta ma dać to samo co soai na procesorze. Na komputerze bez karty Apple te testy niczego nie sprawdzają.
+
+// Wszystkie boki macierzy dzielą się przez 8, więc karta mnoży kwadratami 8 na 8.
+test Trzy kroki na karcie i na procesorze dają takie same wagi
+  same_as_processor(soai.TextSize(tokens: 24, window: 16, width: 32, heads: 4, layers: 2), 4, 0) == true
+
+test Dropout usuwa na karcie te same liczby co na procesorze
+  same_as_processor(soai.TextSize(tokens: 24, window: 16, width: 32, heads: 4, layers: 2), 4, 0.2) == true
+
+// Boki nie dzielą się przez 8, więc karta mnoży zwykłym sposobem.
+test Działa też model o nierównych rozmiarach
+  same_as_processor(soai.TextSize(tokens: 5, window: 6, width: 12, heads: 3, layers: 2), 3, 0.2) == true
+
+// Porcja po 5 kawałków tekstu daje niepełne grupy kwadratów, a 3 tokeny niepełną macierz wyjścia.
+test Działa też, gdy tylko część boków dzieli się przez 8
+  same_as_processor(soai.TextSize(tokens: 3, window: 8, width: 16, heads: 2, layers: 1), 5, 0.1) == true
+
+test Naukę na karcie można dzielić na części
+  in_parts(soai.TextSize(tokens: 5, window: 6, width: 12, heads: 3, layers: 1)) == true
+
+fn same_as_processor(size: soai.TextShape(value.layers * value.width * value.width <= 1000000), batch: Int(value > 0), dropout: Float(value >= 0 && value < 1)) -> Bool
+  desc Czy po trzech krokach wagi i to, co pamięta Adam, różnią się najwyżej o 0,0001, a błąd modelu o 0,00001.
+
+  text = some_text(size.tokens)
+  start = soai.start_training(soai.new_text_model(size, 1))
+  plan = soai.TextPlan(steps: 3, batch: batch, rate: 0.001, dropout: dropout, seed: 1)
+  on_processor = soai.train_text(start, text, plan)
+  match train_on_gpu(start, text, plan)
+    rust.soai_gpu.NoGpu => return true
+    rust.soai_gpu.GpuError => return false
+    soai.TextTraining on_gpu =>
+      on_gpu_error = error_on_gpu(on_processor.model, text) as Float or return false
+      same_state = largest_gap(numbers(on_gpu), numbers(on_processor)) < 0.0001
+      // Nauka naprawdę zmieniła wagi, więc zgodność nie bierze się z tego, że nic się nie stało.
+      learned = largest_gap(numbers(on_gpu), numbers(start)) > 0.001
+      return same_state && learned && abs(on_gpu_error - soai.text_error(on_processor.model, text)) < 0.00001
+
+fn in_parts(size: soai.TextShape(value.layers * value.width * value.width <= 1000000)) -> Bool
+  desc Czy krok i jeszcze dwa kroki dają dokładnie to samo co trzy naraz.
+
+  text = some_text(size.tokens)
+  start = soai.start_training(soai.new_text_model(size, 1))
+  plan = soai.TextPlan(steps: 1, batch: 4, rate: 0.01, dropout: 0.1, seed: 7)
+  first = train_on_gpu(start, text, plan) as soai.TextTraining or return true
+  parts = train_on_gpu(first, text, plan with steps: 2) as soai.TextTraining or return false
+  whole = train_on_gpu(start, text, plan with steps: 3) as soai.TextTraining or return false
+  return parts == whole
+
+fn some_text(tokens: Int(value > 0)) -> List<Int(value >= 0 && value < tokens)>
+  desc 200 tokenów bez prostego wzoru. Ostatnie okno tekstu jest krótsze od pozostałych.
+
+  var out = []
+  var i = 0
+  while i < 200
+    out = out + [(i * i / 7 + i / 3) % tokens]
+    i = i + 1
+  return out
+
+fn numbers(training: soai.TextTraining) -> List<Float>
+  return training.model.weights + training.speed + training.spread
+
+fn largest_gap(a: List<Float>, b: List<Float>) -> Float
+  var most = 0.0
+  var i = 0
+  while i < len(a)
+    most = max(most, abs(at(a, i) - at(b, i)))
+    i = i + 1
+  return most

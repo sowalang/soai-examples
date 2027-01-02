@@ -1,0 +1,9 @@
+desc
+  Te same funkcje co w soai, ale liczone na karcie graficznej. Karta ma liczby 32-bitowe, więc wyniki różnią się
+  od wyników z procesora na dalszych miejscach.
+
+fn train_on_gpu(training: soai.TextTraining, text: List<Int(value >= 0 && value < training.model.size.tokens)>(len(value) > training.model.size.window), plan: soai.TextPlan(value.steps * value.batch <= 10000)) -> soai.TextTraining(value.model.size == training.model.size && value.steps == training.steps + plan.steps) | rust.soai_gpu.GpuError
+  desc Robi to samo co soai.train_text.
+
+fn error_on_gpu(model: soai.TextModel, text: List<Int(value >= 0 && value < model.size.tokens)>(len(value) > 1)) -> Float(value >= 0) | rust.soai_gpu.GpuError
+  desc Robi to samo co soai.text_error.
