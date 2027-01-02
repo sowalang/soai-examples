@@ -7,3 +7,6 @@ fn train_on_gpu(training: soai.TextTraining, text: List<Int(value >= 0 && value 
 
 fn error_on_gpu(model: soai.TextModel, text: List<Int(value >= 0 && value < model.size.tokens)>(len(value) > 1)) -> Float(value >= 0) | rust.soai_gpu.GpuError
   desc Robi to samo co soai.text_error.
+
+fn write_on_gpu(model: soai.TextModel, start: List<Int(value >= 0 && value < model.size.tokens)>(len(value) > 0), count: Int(value >= 0), temperature: Float(value >= 0), seed: Int(value >= 0)) -> List<Int(value >= 0 && value < model.size.tokens)>(len(value) == count) | rust.soai_gpu.GpuError
+  desc Robi to samo co soai.write_text. Ten sam seed daje ten sam tekst, dopóki karta nie wylosuje innego znaku.

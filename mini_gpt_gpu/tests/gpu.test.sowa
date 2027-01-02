@@ -18,6 +18,18 @@ test Działa też, gdy tylko część boków dzieli się przez 8
 test Naukę na karcie można dzielić na części
   in_parts(soai.TextSize(tokens: 5, window: 6, width: 12, heads: 3, layers: 1)) == true
 
+// Model bez nauki ma prawie równe szanse, więc każda różnica w losowaniu zmieniłaby tekst.
+test Pisze na karcie to samo co na procesorze
+  writes_like_processor(soai.TextSize(tokens: 24, window: 16, width: 32, heads: 4, layers: 2), 1) == true
+  writes_like_processor(soai.TextSize(tokens: 5, window: 6, width: 12, heads: 3, layers: 2), 1.5) == true
+
+// Model widzi tylko 6 ostatnich tokenów, a pisze 40, więc okno się przesuwa.
+test Przy temperaturze 0 pisze najbardziej prawdopodobny token
+  writes_like_processor(soai.TextSize(tokens: 5, window: 6, width: 12, heads: 3, layers: 2), 0) == true
+
+test Zero tokenów to pusta lista, także bez karty
+  write_on_gpu(soai.new_text_model(soai.TextSize(tokens: 5, window: 6, width: 12, heads: 3, layers: 1), 1), [1], 0, 1, 1) == []
+
 fn same_as_processor(size: soai.TextShape(value.layers * value.width * value.width <= 1000000), batch: Int(value > 0), dropout: Float(value >= 0 && value < 1)) -> Bool
   desc Czy po trzech krokach wagi i to, co pamięta Adam, różnią się najwyżej o 0,0001, a błąd modelu o 0,00001.
 
@@ -66,3 +78,14 @@ fn largest_gap(a: List<Float>, b: List<Float>) -> Float
     most = max(most, abs(at(a, i) - at(b, i)))
     i = i + 1
   return most
+
+fn writes_like_processor(size: soai.TextShape(value.layers * value.width * value.width <= 1000000), temperature: Float(value >= 0)) -> Bool
+  desc Czy 40 tokenów po [1, 2] jest takich samych jak z soai.write_text.
+
+  model = soai.new_text_model(size, 1)
+  on_processor = soai.write_text(model, [1, 2], 40, temperature, 3)
+  written = write_on_gpu(model, [1, 2], 40, temperature, 3)
+  if written == rust.soai_gpu.NoGpu
+    return true
+  on_gpu = written as List<Int> or return false
+  return on_gpu == on_processor

@@ -1,4 +1,4 @@
-// Nauka modelu języka z biblioteki soai na karcie graficznej. Funkcje pub mają te same nazwy co w src/soai_gpu.sowa.
+// Nauka i pisanie modelem języka z biblioteki soai na karcie graficznej. Funkcje pub mają te same nazwy co w src/soai_gpu.sowa.
 // Liczby przychodzą i wracają jako pliki .npy, bo biblioteka w Ruście nie przyjmuje list.
 //
 // - lib.rs: sprawdzenie danych.
@@ -119,6 +119,23 @@ pub fn text_error(weights: &[u8], text: &[u8], tokens: i64, window: i64, width: 
     on_card(|| error(&weights, size, &text)).and_then(|x| if x.is_finite() { Ok(x) } else { Err("Overflow") })
 }
 
+pub fn write_text(weights: &[u8], start: &[u8], tokens: i64, window: i64, width: i64, heads: i64, layers: i64, count: i64, temperature: f64, seed: i64) -> Result<Vec<u8>, &'static str> {
+    let size = Size::new(tokens, window, width, heads, layers)?;
+    let start = read_text(start, size)?;
+    let (_, weights) = read_npy(weights).ok_or("BadData")?;
+    if weights.len() != size.weights() || start.is_empty() || count < 0 || seed < 0 || !(temperature >= 0.0 && temperature.is_finite()) {
+        return Err("BadData");
+    }
+    if count > MOST as i64 {
+        return Err("TooBig");
+    }
+    if !finite(&weights) {
+        return Err("Overflow");
+    }
+    let added = on_card(|| write(&weights, size, &start, count as usize, temperature, seed))?;
+    Ok(write_npy(&[&added.iter().map(|&x| x as f32).collect::<Vec<_>>()]))
+}
+
 // Liczba za duża na 32 bity zamienia się w nieskończoność.
 fn finite(values: &[f32]) -> bool {
     values.iter().all(|x| x.is_finite())
@@ -137,7 +154,7 @@ fn read_text(file: &[u8], size: Size) -> Result<Vec<u32>, &'static str> {
 }
 
 #[cfg(target_os = "macos")]
-use model::{error, on_card, train};
+use model::{error, on_card, train, write};
 
 #[cfg(not(target_os = "macos"))]
 fn on_card<T>(_: impl FnOnce() -> Result<T, &'static str>) -> Result<T, &'static str> {
@@ -149,5 +166,9 @@ fn train(_: &State, _: Size, _: &[u32], _: &Plan) -> Result<State, &'static str>
 }
 #[cfg(not(target_os = "macos"))]
 fn error(_: &[f32], _: Size, _: &[u32]) -> Result<f64, &'static str> {
+    Err("NoGpu")
+}
+#[cfg(not(target_os = "macos"))]
+fn write(_: &[f32], _: Size, _: &[u32], _: usize, _: f64, _: i64) -> Result<Vec<u32>, &'static str> {
     Err("NoGpu")
 }

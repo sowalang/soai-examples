@@ -50,7 +50,7 @@ Krok 3000: błąd 1.691, na nowym tekście 1.844
 Model jest w results/model.json.
 ```
 
-Ten sam model w PyTorchu, zaczynający od innych losowych wag, kończy z błędem 1,691 i 1,841. Nauka trwała 49 minut w 12 wątkach na Apple M3 Ultra, na którym działały wtedy też inne programy, i zajęła 2,1 GB pamięci. Na karcie graficznej tego samego komputera [mini_gpt_gpu](../mini_gpt_gpu/) robi to w 54 sekundy.
+Ten sam model w PyTorchu, zaczynający od innych losowych wag, kończy z błędem 1,691 i 1,841. Nauka trwała 49 minut w 12 wątkach na Apple M3 Ultra, na którym działały wtedy też inne programy, i zajęła 2,1 GB pamięci. Na karcie graficznej tego samego komputera [mini_gpt_gpu](../mini_gpt_gpu/) uczy się w 6 minut prawie 6 razy większy model, który lepiej zgaduje nowy tekst.
 
 Przy temperaturze 0,5 model pisze tak:
 

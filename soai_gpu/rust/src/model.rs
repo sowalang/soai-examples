@@ -1,7 +1,7 @@
 // Model języka na karcie: te same działania i w tej samej kolejności co w impl/text_model.impl.sowa biblioteki soai.
 // Liczby dla kilku kawałków tekstu stoją w wierszach: najpierw wszystkie tokeny pierwszego kawałka, potem drugiego.
 use crate::metal::{Buffer, Card, Sent, Slot, Work};
-use crate::numbers::{mix, random_places};
+use crate::numbers::{drawn, mix, random_numbers, random_places};
 use crate::{Plan, Size, State, ERROR_PIECES};
 use objc2::rc::autoreleasepool;
 use std::collections::VecDeque;
@@ -52,7 +52,7 @@ pub fn train(state: &State, size: Size, text: &[u32], plan: &Plan) -> Result<Sta
                 if plan.dropout > 0.0 {
                     run.drop_some(plan.dropout, mix(seed, 2));
                 }
-                run.forward(&batch);
+                run.forward(&batch.text);
                 run.back(&batch, &groups, &rows, &slopes);
                 work.each("adam", &[(&weights).into(), (&speed).into(), (&spread).into(), (&slopes).into()], &adam, [weights.len(), 1, 1]);
             }))
@@ -83,7 +83,7 @@ pub fn error(weights: &[f32], size: Size, text: &[u32]) -> Result<f64, Failed> {
             let batch = Batch::new(card, text, starts, length)?;
             Ok(card.send(|work| {
                 let run = Run { work, size, weights: &weights, memory: &memory, pieces: starts.len(), length };
-                run.forward(&batch);
+                run.forward(&batch.text);
                 let slots = [(&memory.scores).into(), weights.from(size.end() + (2 + size.tokens) * size.width), (&batch.actual).into(), errors.from(starts[0])];
                 work.each("token_errors", &slots, &[size.tokens as u32], [starts.len() * length, 1, 1]);
             }))
@@ -95,6 +95,31 @@ pub fn error(weights: &[f32], size: Size, text: &[u32]) -> Result<f64, Failed> {
     }
     sent.iter().for_each(Sent::wait);
     Ok(errors.read().iter().map(|&x| x as f64).sum::<f64>() / known as f64)
+}
+
+// Dopisuje count tokenów po start, tak jak soai.write_text: każdy nowy token to jeden przebieg modelu przez ostatnie
+// window tokenów. Losuje procesor, bo to tylko tokens liczb.
+pub fn write(weights: &[f32], size: Size, start: &[u32], count: usize, temperature: f64, seed: i64) -> Result<Vec<u32>, Failed> {
+    let card = card()?;
+    let on_card = card.filled(weights)?;
+    let memory = Memory::new(card, size, 1, false)?;
+    card.send(|work| memory.keep_all(work)).wait();
+    let bias = &weights[size.end() + (2 + size.tokens) * size.width..];
+    let mut text = start.to_vec();
+    for draw in random_numbers(count, seed) {
+        let length = text.len().min(size.window);
+        let scores = autoreleasepool(|_| -> Result<Vec<f32>, Failed> {
+            let last = card.filled(&text[text.len() - length..])?;
+            card.send(|work| Run { work, size, weights: &on_card, memory: &memory, pieces: 1, length }.forward(&last)).wait();
+            Ok(memory.scores.read())
+        })?;
+        let scores: Vec<f64> = scores[(length - 1) * size.tokens..length * size.tokens].iter().zip(bias).map(|(&x, &b)| (x + b) as f64).collect();
+        if !scores.iter().all(|x| x.is_finite()) {
+            return Err("Overflow");
+        }
+        text.push(drawn(&scores, temperature, draw) as u32);
+    }
+    Ok(text.split_off(start.len()))
 }
 
 fn power(x: f64, exponent: usize) -> f64 {
@@ -382,11 +407,11 @@ impl Run<'_> {
     }
 
     // Model w przód. Na końcu w scores jest wyjście bez przesunięć, bo te dodaje dopiero liczenie błędu.
-    fn forward(&self, batch: &Batch) {
+    fn forward(&self, text: &Numbers) {
         let (m, size, rows) = (self.memory, self.size, self.rows());
         let (width, heads) = (size.width, size.heads);
         let (part, groups, length) = (width / heads, self.pieces * heads, self.length);
-        self.work.each("describe", &[self.weights.into(), (&batch.text).into(), (&m.values).into()], &self.shape(), [width, rows, 1]);
+        self.work.each("describe", &[self.weights.into(), text.into(), (&m.values).into()], &self.shape(), [width, rows, 1]);
         for (number, x) in m.layers.iter().enumerate() {
             let places = Places::new(size, number);
             self.normalize(&m.values, places.norm[0], &x.even[0], &x.spread[0], &x.level[0]);
